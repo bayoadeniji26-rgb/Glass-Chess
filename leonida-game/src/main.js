@@ -14,7 +14,7 @@ const canvas=$("game-canvas"),keys=Object.create(null);
 let THREE,renderer,scene,camera,physics,city,player,ambience,dayNight,director,audio,ambientLight,sunLight;
 let gameState="BOOT",lastTime=0,elapsed=0,cash=250,activeCharacter=0,storyMarker=null,markerGlow=null;
 let introPlayed=false,markerCutscenePlayed=false,switchUnlocked=false,currentPoi=null,callContact=null;
-let cameraYaw=0,cameraPitch=.16,cameraDistance=12.5,toastTimer=0,overlayReturnState="PLAYING",activeWaypoint=null,routeMarker=null;
+let cameraYaw=.4,cameraPitch=.16,cameraDistance=12.5,toastTimer=0,overlayReturnState="PLAYING",activeWaypoint=null,routeMarker=null;
 let wantedLevel=0,nextTreeContact=0;
 const characters=[];
 const story={chapter:"PROLOGUE",chapterName:"THE FIRST NIGHT",mission:"THE FIRST NIGHT",objective:"Take in the coast. The next stop is waiting.",marker:{x:165,z:-75},progress:0,partnerSwitch:false};
@@ -105,7 +105,7 @@ function interact(){
     const exitDistance=Math.hypot(position.x-current.door.x,position.z-(current.door.z-4));
     if(current.kind!=="residence"&&serviceDistance<5.5){openStore(current);return;}
     if(exitDistance<8){player.exitInterior();setState("PLAYING");return;}
-    say("Walk to the front entrance to exit, or to the service desk to use this location.");
+    say(current.kind==="residence"?"Walk to the front entrance to exit.":"Walk to the front entrance to exit, or to the service point to use this location.");
     return;
   }
   let nearest=null,dist=999;
