@@ -48,14 +48,97 @@ function clearKeys(){Object.keys(keys).forEach(k=>keys[k]=false);}
 
 function getFollowPose(){const pose=cameraPose();return pose;}
 function startCutscene(config){if(!director||director.active||director.transitioning)return false;clearKeys();return director.play(config);}
-function openingCutscene(){const j=characters[0].rig.root,l=characters[1].rig.root;setActorPosition(characters[0],city.spawn.x,city.spawn.z);setActorPosition(characters[1],city.spawn.x+4,city.spawn.z+1.5);j.rotation.y=.4;l.rotation.y=-.4;player.vehicle.root.position.set(city.carSpawn.x,0,city.carSpawn.z);player.vehicle.root.rotation.y=.12;$("start-overlay").classList.add("hidden");introPlayed=true;startCutscene({id:"prologue-opening",skippable:true,keyframes:[
-{timestamp:0,cameraPosition:[32,27,42],cameraLookAt:[-3,1.4,10],fov:62,dialogueLine:"VICE CITY. THE SOUTH COAST. A NIGHT THAT CHANGES EVERYTHING."},
-{timestamp:2.0,cameraPosition:[4,5.4,18],cameraLookAt:[-6,1.55,10],fov:43,speaker:"Jason",dialogueLine:"We should get moving. The coast road gets busy after dark.",characterAnimations:[{actor:"Jason",animation:"wave",expression:"focused"},{actor:"Lucia",animation:"idle",expression:"curious"}]},
-{timestamp:4.2,cameraPosition:[-1,3.8,15],cameraLookAt:[-4,1.5,10],fov:39,speaker:"Lucia",dialogueLine:"Then take the long way. I want to see the city.",characterAnimations:[{actor:"Lucia",animation:"wave",expression:"cheerful"},{actor:"Jason",animation:"idle",expression:"neutral"}]},
-{timestamp:6.3,cameraPosition:[4.5,3.5,7.5],cameraLookAt:[-1,1.35,10],fov:40,speaker:"Jason",dialogueLine:"Stay close. We'll figure out the next stop together.",characterAnimations:[{actor:"Jason",animation:"door",expression:"focused"}]},
-{timestamp:8.0,cameraPosition:[12,6,20],cameraLookAt:[-3,1.4,10],fov:48,speaker:"Lucia",dialogueLine:"I'm right here. Let's go.",characterAnimations:[{actor:"Lucia",animation:"idle",expression:"cheerful"}]}
-],actorPaths:[{actor:"Lucia",points:[{time:0,position:[-4,0,9.5],rotation:-.4},{time:4.5,position:[-1,0,10.5],rotation:.25},{time:8,position:[-1,0,10.5],rotation:.25}]}],onComplete:()=>{story.progress=0;updateMission("CHAPTER 1","JUST LIKE PARADISE","Reach the gold marker by the waterfront.");say("Chapter 1 started. Follow the gold marker.");}});}
-
+function prepareCafeStart(){
+ cafePoi=city.poi.find(item=>item.kind==="cafe");
+ if(!cafePoi||!cafePoi.interior)throw new Error("Sunrise Café could not be prepared.");
+ city.enterables.forEach(item=>{if(item.interior.root)item.interior.root.visible=false;});
+ cafePoi.interior.root.visible=true;
+ const jason=characters[0],lucia=characters[1];
+ jason.rig.root.visible=false;
+ if(policeOfficer)policeOfficer.rig.root.visible=false;
+ characters.slice(2).forEach(item=>{if(item!==cafeHost)item.rig.root.visible=false;});
+ if(cafeHost){
+  cafeHost.rig.root.visible=true;
+  cafeHost.rig.root.position.set(cafePoi.x-4.3,0,cafePoi.z-4.6);
+  cafeHost.rig.root.rotation.y=-2.18;
+  cafeHost.animator.play("talk",1.4);
+ }
+ player.inVehicle=false;
+ player.vehicle.speed=0;
+ player.setCharacter(lucia.rig,lucia.animator);
+ activeCharacter=1;
+ player.inInterior=cafePoi;
+ player.body.position.set(cafePoi.x+3.9,.94,cafePoi.z+1.2);
+ player.body.velocity.set(0,0,0);
+ player.body.wakeUp();
+ player.rig.root.visible=true;
+ player.rig.root.position.set(player.body.position.x,0,player.body.position.z);
+ player.rig.root.rotation.y=0;
+ cameraYaw=0;
+ cameraPitch=.14;
+ cameraDistance=11.5;
+ markerCutscenePlayed=true;
+ if(storyMarker)storyMarker.visible=false;
+ if(routeMarker)routeMarker.visible=false;
+ activeWaypoint=null;
+}
+function cafeFollowupCutscene(){
+ const cafe=cafePoi,host=cafeHost&&cafeHost.rig.root,lucia=player.rig.root;
+ startCutscene({id:"sunrise-cafe",skippable:false,keyframes:[
+  {timestamp:0,cameraPosition:[cafe.x+14,9,cafe.z+17],cameraLookAt:[cafe.x+1,1.2,cafe.z+.8],fov:52,dialogueLine:"A FEW MINUTES LATER · SUNRISE CAFÉ"},
+  {timestamp:2.0,cameraPosition:[cafe.x+8.5,4.2,cafe.z+9],cameraLookAt:[cafe.x+1,1.35,cafe.z+.9],fov:44,speaker:"Cafe Host",dialogueLine:"Long morning? You look like you could use a quiet minute.",characterAnimations:[{actor:"Cafe Host",animation:"talk",expression:"curious"},{actor:"Lucia",animation:"sit",expression:"focused"}]},
+  {timestamp:4.2,cameraPosition:[cafe.x+7.7,3.5,cafe.z+5.5],cameraLookAt:[cafe.x+3.7,1.45,cafe.z+1.2],fov:42,speaker:"Lucia",dialogueLine:"That's one way to put it. Jason had to leave town.",characterAnimations:[{actor:"Lucia",animation:"talk",expression:"focused"},{actor:"Cafe Host",animation:"idle",expression:"neutral"}]},
+  {timestamp:6.4,cameraPosition:[cafe.x+4.5,3.4,cafe.z-1.5],cameraLookAt:[cafe.x-4.3,1.45,cafe.z-4.6],fov:43,speaker:"Cafe Host",dialogueLine:"Coffee first. The rest can wait until you're ready.",characterAnimations:[{actor:"Cafe Host",animation:"talk",expression:"cheerful"}]},
+  {timestamp:8.3,cameraPosition:[cafe.x+12,6,cafe.z+14],cameraLookAt:[cafe.x+1,1,cafe.z+1],fov:54,speaker:"Lucia",dialogueLine:"Coffee sounds perfect. Then I need to make a call.",characterAnimations:[{actor:"Lucia",animation:"talk",expression:"curious"}]}
+ ],onComplete:()=>{
+  updateMission("CHAPTER 1","A FRESH START","Talk to the café host at the counter.");
+  story.objective="Talk to the café host at the counter.";
+  story.progress=0;
+  say("You are playing as Lucia. Explore Sunrise Café.");
+ }});
+}
+function openingCutscene(){
+ const j=characters[0].rig.root,l=characters[1].rig.root,officer=policeOfficer&&policeOfficer.rig.root;
+ const car=player.vehicle.root;
+ const sx=city.spawn.x,sz=city.spawn.z;
+ const sedanX=sx-4.5,sedanZ=sz-1.5;
+ setActorPosition(characters[0],sx-9,sz+.3);
+ setActorPosition(characters[1],sx+2.5,sz+1.4);
+ j.rotation.y=-Math.PI/2;l.rotation.y=Math.PI/2;
+ car.position.set(sedanX,0,sedanZ);car.rotation.y=0;car.visible=true;
+ if(officer){officer.visible=true;officer.position.set(sx+1,0,sz+14);officer.rotation.y=.6;}
+ if(!patrolCruiser)patrolCruiser=makePatrolCruiser();
+ patrolCruiser.visible=true;patrolCruiser.position.set(sx+1,0,sz+34);patrolCruiser.rotation.y=0;
+ $("start-overlay").classList.add("hidden");
+ setSceneFade(false);
+ if(storyMarker)storyMarker.visible=false;
+ if(routeMarker)routeMarker.visible=false;
+ introPlayed=true;markerCutscenePlayed=true;switchUnlocked=false;
+ startCutscene({id:"roadside-stop",skippable:false,returnToFollow:false,keyframes:[
+  {timestamp:0,cameraPosition:[sx+20,15,sz+28],cameraLookAt:[sx-4,1.3,sz-1],fov:58,dialogueLine:"SOUTH COAST · EARLY MORNING"},
+  {timestamp:2.0,cameraPosition:[sx+4.5,4.1,sz+9],cameraLookAt:[sx-4,1.5,sz],fov:44,speaker:"Jason",dialogueLine:"You said the keys were in the car.",characterAnimations:[{actor:"Jason",animation:"talk",expression:"focused"},{actor:"Lucia",animation:"idle",expression:"curious"}]},
+  {timestamp:4.1,cameraPosition:[sx-1.5,3.5,sz+8],cameraLookAt:[sx+2.5,1.55,sz+1.4],fov:42,speaker:"Lucia",dialogueLine:"And you said you checked.",characterAnimations:[{actor:"Lucia",animation:"talk",expression:"focused"},{actor:"Jason",animation:"idle",expression:"neutral"}]},
+  {timestamp:6.2,cameraPosition:[sx+5,6,sz+20],cameraLookAt:[sx+1,1.4,sz+13],fov:49,dialogueLine:"A patrol car turns onto the street."},
+  {timestamp:8.0,cameraPosition:[sx+5,3.8,sz+12],cameraLookAt:[sx+1,1.5,sz+9],fov:42,speaker:"Officer",dialogueLine:"Morning. Step away from the vehicle while we talk.",characterAnimations:[{actor:"Officer",animation:"talk",expression:"focused"},{actor:"Jason",animation:"idle",expression:"neutral"},{actor:"Lucia",animation:"idle",expression:"curious"}]},
+  {timestamp:10.3,cameraPosition:[sx-2,3.2,sz+6],cameraLookAt:[sx-6,1.4,sz+.3],fov:40,speaker:"Jason",dialogueLine:"We're leaving. Nobody needs this to get complicated.",characterAnimations:[{actor:"Jason",animation:"talk",expression:"focused"}]},
+  {timestamp:12.5,cameraPosition:[sx+3,2.8,sz+5],cameraLookAt:[sx+2.5,1.5,sz+1.4],fov:42,speaker:"Lucia",dialogueLine:"Go, Jason. I'll be fine.",characterAnimations:[{actor:"Lucia",animation:"talk",expression:"focused"},{actor:"Officer",animation:"idle",expression:"neutral"}]},
+  {timestamp:15.0,cameraPosition:[sx+10,5.2,sz+12],cameraLookAt:[sx-4,1.4,sz-3],fov:48,dialogueLine:"Jason gets into the sedan and pulls away." ,characterAnimations:[{actor:"Jason",animation:"door",expression:"focused"},{actor:"Lucia",animation:"idle",expression:"neutral"}]},
+  {timestamp:18.0,cameraPosition:[sx+3,2.8,sz+4.5],cameraLookAt:[sx+2.5,1.6,sz+1.4],fov:40,speaker:"Lucia",dialogueLine:"I need a minute to think.",characterAnimations:[{actor:"Lucia",animation:"idle",expression:"curious"}]},
+  {timestamp:21.0,cameraPosition:[sx+1.5,2.4,sz+4],cameraLookAt:[sx+2.5,1.6,sz+1.4],fov:38,dialogueLine:"THE CITY WAKES UP."}
+ ],actorPaths:[
+  {actor:"Officer",points:[{time:0,position:[sx+1,0,sz+14],rotation:.6},{time:7.2,position:[sx+1,0,sz+8.5],rotation:.6},{time:15,position:[sx+1,0,sz+8.5],rotation:.6}]},
+  {actor:"Story Sedan",points:[{time:0,position:[sedanX,0,sedanZ],rotation:0},{time:14.2,position:[sedanX,0,sedanZ],rotation:0},{time:18,position:[sedanX,0,sz-28],rotation:0},{time:21,position:[sedanX,0,sz-52],rotation:0}]},
+  {actor:"Police Cruiser",points:[{time:0,position:[sx+1,0,sz+34],rotation:0},{time:7,position:[sx+1,0,sz+17],rotation:0},{time:15,position:[sx+1,0,sz+17],rotation:0},{time:21,position:[sx+1,0,sz+43],rotation:Math.PI}]}
+ ],onComplete:()=>{
+  setSceneFade(true);
+  prepareCafeStart();
+  camera.position.set(cafePoi.x+14,9,cafePoi.z+17);
+  camera.lookAt(cafePoi.x+1,1,cafePoi.z+1);
+  camera.updateProjectionMatrix();
+  cafeFollowupCutscene();
+  window.setTimeout(()=>setSceneFade(false),650);
+ }});
+}
 function marinaCutscene(){if(markerCutscenePlayed)return;markerCutscenePlayed=true;if(player.inVehicle){player.inVehicle=false;player.vehicle.speed=0;player.body.position.set(player.vehicle.root.position.x,.94,player.vehicle.root.position.z);player.body.velocity.set(0,0,0);player.rig.root.visible=true;player.rig.root.position.set(player.body.position.x,0,player.body.position.z);}startCutscene({id:"marina-meeting",skippable:true,keyframes:[
 {timestamp:0,cameraPosition:[story.marker.x-18,15,story.marker.z+22],cameraLookAt:[story.marker.x,1,story.marker.z],fov:60,dialogueLine:"SOUTH COAST MARINA · A QUIETER PART OF TOWN."},
 {timestamp:1.8,cameraPosition:[story.marker.x-5,4.2,story.marker.z+9],cameraLookAt:[story.marker.x,1.5,story.marker.z],fov:48,speaker:"Lucia",dialogueLine:"You made it. I was beginning to think you'd missed the turn.",characterAnimations:[{actor:"Lucia",animation:"wave",expression:"curious"},{actor:"Jason",animation:"idle",expression:"neutral"}]},
@@ -66,6 +149,55 @@ function marinaCutscene(){if(markerCutscenePlayed)return;markerCutscenePlayed=tr
 
 function makeStoryMarker(){const group=new THREE.Group();const gold=new THREE.MeshStandardMaterial({color:0xffd078,emissive:0xe78c25,emissiveIntensity:1.4,roughness:.25});markerGlow=new THREE.Mesh(new THREE.TorusGeometry(5.2,.4,10,42),gold);markerGlow.rotation.x=Math.PI/2;group.add(markerGlow);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.25,.65,9,12,1,true),new THREE.MeshBasicMaterial({color:0xffc767,transparent:true,opacity:.18,side:THREE.DoubleSide}));beam.position.y=4.5;group.add(beam);const top=new THREE.Mesh(new THREE.SphereGeometry(.58,12,10),new THREE.MeshBasicMaterial({color:0xfff0c5}));top.position.y=8.8;group.add(top);group.position.set(story.marker.x,0,story.marker.z);scene.add(group);return group;}
 function makeRouteMarker(){const group=new THREE.Group();const material=new THREE.MeshStandardMaterial({color:0x8fffd0,emissive:0x24b984,emissiveIntensity:1.4});const ring=new THREE.Mesh(new THREE.TorusGeometry(3.1,.28,8,32),material);ring.rotation.x=Math.PI/2;group.add(ring);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.15,.35,5.5,10,1,true),new THREE.MeshBasicMaterial({color:0x6af2bb,transparent:true,opacity:.18,side:THREE.DoubleSide}));beam.position.y=2.75;group.add(beam);group.visible=false;scene.add(group);return group;}
+function makePatrolCruiser(){
+ const root=new THREE.Group();
+ const white=new THREE.MeshStandardMaterial({color:0xe4e7e4,roughness:.42,metalness:.12});
+ const dark=new THREE.MeshStandardMaterial({color:0x18232d,roughness:.36,metalness:.22});
+ const glass=new THREE.MeshStandardMaterial({color:0x29434e,roughness:.14,metalness:.18});
+ const chrome=new THREE.MeshStandardMaterial({color:0xbfc9c9,roughness:.24,metalness:.7});
+ const red=new THREE.MeshBasicMaterial({color:0xff364b});
+ const blue=new THREE.MeshBasicMaterial({color:0x388cff});
+ const part=(geometry,material,x,y,z)=>{const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);root.add(mesh);mesh.castShadow=true;mesh.receiveShadow=true;return mesh;};
+ part(new THREE.BoxGeometry(2.12,.72,4.8),white,0,.72,0);
+ part(new THREE.BoxGeometry(1.9,.14,1.2),white,0,1.08,-1.75);
+ part(new THREE.BoxGeometry(1.9,.13,1.0),white,0,1.07,1.75);
+ part(new THREE.BoxGeometry(1.82,.8,2.15),glass,0,1.36,.05);
+ part(new THREE.BoxGeometry(1.9,.13,.12),dark,0,1.05,-2.43);
+ part(new THREE.BoxGeometry(1.9,.13,.12),dark,0,1.05,2.43);
+ part(new THREE.BoxGeometry(.14,.52,.14),dark,-.83,1.35,-.94);
+ part(new THREE.BoxGeometry(.14,.52,.14),dark,.83,1.35,-.94);
+ part(new THREE.BoxGeometry(.14,.52,.14),dark,-.83,1.35,1.02);
+ part(new THREE.BoxGeometry(.14,.52,.14),dark,.83,1.35,1.02);
+ part(new THREE.BoxGeometry(1.95,.16,4.05),dark,0,.97,0);
+ part(new THREE.BoxGeometry(.16,.28,.08),chrome,0,.96,-2.47);
+ for(const side of [-1,1]){
+  part(new THREE.BoxGeometry(.38,.2,.08),new THREE.MeshBasicMaterial({color:0xfff0cf}),side*.68,.93,-2.46);
+  part(new THREE.BoxGeometry(.34,.2,.08),red,side*.68,.9,2.46);
+  part(new THREE.BoxGeometry(.16,.18,.42),dark,side*1.05,1.2,-.56);
+  for(const z of [-1.5,1.55]){
+   const tire=part(new THREE.CylinderGeometry(.4,.4,.28,18),dark,side*1.1,.46,z);tire.rotation.z=Math.PI/2;
+   const hub=part(new THREE.CylinderGeometry(.2,.2,.3,14),chrome,side*1.11,.46,z);hub.rotation.z=Math.PI/2;
+  }
+ }
+ part(new THREE.BoxGeometry(1.15,.18,.38),dark,0,1.86,-.12);
+ const redBar=part(new THREE.BoxGeometry(.48,.2,.34),red,-.32,1.94,-.12);
+ const blueBar=part(new THREE.BoxGeometry(.48,.2,.34),blue,.32,1.94,-.12);
+ const redLight=new THREE.PointLight(0xff2638,0,15);redLight.position.set(-.45,2.05,-.12);root.add(redLight);
+ const blueLight=new THREE.PointLight(0x367dff,0,15);blueLight.position.set(.45,2.05,-.12);root.add(blueLight);
+ part(new THREE.BoxGeometry(2.1,.06,1.1),dark,0,.96,-.42);
+ const sideStripe=part(new THREE.BoxGeometry(.035,.24,2.75),new THREE.MeshBasicMaterial({color:0x254d70}),1.071,.91,.25);sideStripe.rotation.y=0;
+ root.userData.redLight=redLight;root.userData.blueLight=blueLight;root.userData.redBar=redBar;root.userData.blueBar=blueBar;root.userData.lightClock=0;
+ scene.add(root);return root;
+}
+function updatePoliceLights(dt){
+ if(!patrolCruiser)return;
+ const data=patrolCruiser.userData;data.lightClock=(data.lightClock||0)+dt;
+ const redPhase=Math.sin(data.lightClock*13)>0;
+ data.redLight.intensity=redPhase?2.8:.08;data.blueLight.intensity=redPhase?.08:2.8;
+ data.redBar.material.color.setHex(redPhase?0xff364b:0x51202b);
+ data.blueBar.material.color.setHex(redPhase?0x1c3a66:0x388cff);
+}
+
 
 function setupPhone(){document.querySelectorAll(".contact-row").forEach(row=>row.addEventListener("click",()=>{callContact=row.dataset.contact;$("call-avatar").textContent=callContact[0];$("call-name").textContent=callContact.toUpperCase();$("call-strip").classList.remove("hidden");$("phone-overlay").classList.add("hidden");setState("PLAYING");audio.playTone(660,.18);say("Calling "+callContact+".");}));$("end-call").addEventListener("click",()=>{$("call-strip").classList.add("hidden");callContact=null;say("Call ended.");});document.querySelectorAll(".phone-shortcuts button").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.app==="map"){closePhone();openMap();}else say("Phone settings are being prepared for a later story update.");}));}
 function openMap(){if(gameState!=="PLAYING"&&gameState!=="PAUSED")return;overlayReturnState="PLAYING";setState("MAP");$("map-overlay").classList.remove("hidden");renderMap();audio.playTone(520,.1);}
