@@ -59,7 +59,7 @@ function prepareCafeStart(){
  characters.slice(2).forEach(item=>{if(item!==cafeHost)item.rig.root.visible=false;});
  if(ambience&&ambience.npcs){
   ambience.npcs.forEach((npc,index)=>{
-   const spots=[[-8.2,2.6],[8.2,2.6],[3.8,-7.5]];
+   const spots=[[-8.2,2.6],[8.2,-8.2],[3.8,-7.5]];
    npc.rig.root.visible=index<3;
    if(index<3){
     const spot=spots[index],px=cafePoi.x+spot[0],pz=cafePoi.z+spot[1];
