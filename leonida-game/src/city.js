@@ -315,6 +315,49 @@ export function buildCity(THREE,scene,physics){const blockers=[],vaultables=[],p
     box(THREE,group,.18,4.9,.22,frame,-2.34,2.45,d/2+.08);
     box(THREE,group,.18,4.9,.22,frame,2.34,2.45,d/2+.08);
     box(THREE,group,4.85,.22,.22,frame,0,4.88,d/2+.08);
+    const storefront=mat(THREE,0x9cb9b7,.18,.3),darkTrim=mat(THREE,0x42545b,.48,.32),lampMat=new THREE.MeshStandardMaterial({color:0xf1d49c,emissive:0xc58a4b,emissiveIntensity:.52,roughness:.34});
+    for(const side of [-1,1]){
+      const panelX=side*Math.min(7.1,w*.27);
+      box(THREE,group,4.4,3.1,.12,storefront,panelX,2.28,d/2+.16);
+      box(THREE,group,4.56,.14,.18,frame,panelX,3.9,d/2+.18);
+      box(THREE,group,.13,3.25,.18,frame,panelX-2.25,2.28,d/2+.18);
+      box(THREE,group,.13,3.25,.18,frame,panelX+2.25,2.28,d/2+.18);
+      box(THREE,group,.52,2.9,.5,base,side*(w/2-.45),2.45,d/2+.18);
+      box(THREE,group,.36,.55,.24,lampMat,side*3.2,4.15,d/2+.35);
+      const planter=box(THREE,group,2.8,.52,.95,mat(THREE,0x75523d),side*8.3,.28,d/2+2.1);
+      for(let leaf=0;leaf<4;leaf++){
+        const frond=new THREE.Mesh(new THREE.ConeGeometry(.18,1.15,7),mat(THREE,leaf%2?0x35764b:0x4c8b58));
+        frond.position.set(side*8.3+(leaf-1.5)*.38,.95,d/2+2.1);
+        frond.rotation.z=(leaf-1.5)*.2;group.add(frond);
+      }
+    }
+    if(!String(name).includes("SUNRISE")){
+      const canopy=mat(THREE,0x6b7c79,.62),canopyTrim=mat(THREE,0xe0c7a2,.65);
+      box(THREE,group,10,.2,2.7,canopy,0,5.05,d/2+1.25);
+      box(THREE,group,10.1,.12,.18,canopyTrim,0,4.91,d/2+2.5);
+      for(const side of [-1,1])box(THREE,group,.14,2.7,.14,frame,side*4.8,3.65,d/2+2.2);
+    }
+    if(h>24){
+      for(const side of [-1,1]){
+        const balconyX=side*w*.28,balconyZ=d/2+.58,balconyY=Math.min(h-7,9.5);
+        box(THREE,group,5.4,.2,1.45,darkTrim,balconyX,balconyY,balconyZ);
+        box(THREE,group,5.4,.12,.12,frame,balconyX,balconyY+1.05,balconyZ+.7);
+        box(THREE,group,.12,1.1,.12,frame,balconyX-2.55,balconyY+.55,balconyZ+.7);
+        box(THREE,group,.12,1.1,.12,frame,balconyX+2.55,balconyY+.55,balconyZ+.7);
+        for(let rail=-2;rail<=2;rail++)box(THREE,group,.055,.72,.055,frame,balconyX+rail*1.05,balconyY+.52,balconyZ+.7);
+      }
+    }
+  }
+  const rooftopMetal=mat(THREE,0x59646a,.56,.42),rooftopLight=mat(THREE,0xb8afa1,.68,.24);
+  for(const side of [-1,1]){
+    const roofX=side*Math.min(w*.28,6.6),roofZ=-d*.22;
+    box(THREE,group,2.8,1.25,2.1,rooftopMetal,roofX,h+.98,roofZ);
+    for(let vent=0;vent<4;vent++)box(THREE,group,2.55,.06,.12,rooftopLight,roofX,h+.72+vent*.18,roofZ-1.06);
+  }
+  if(h>36){
+    const mast=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,3.4,8),rooftopMetal);
+    mast.position.set(0,h+3,0);group.add(mast);
+    for(let arm=0;arm<2;arm++)box(THREE,group,1.15,.07,.07,rooftopMetal,0,h+2.25+arm*.6,0);
   }
   if(name)makeSign(THREE,group,name,0,enterable?5.65:2.55,d/2+.2,signColor||"#efca8c");
   group.position.set(x,0,z);scene.add(group);
