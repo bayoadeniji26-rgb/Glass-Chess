@@ -151,3 +151,52 @@ kbd{display:inline-block;min-width:17px;text-align:center;padding:3px 4px;margin
  .cinematic-subtitle{left:5%;right:5%;bottom:calc(8vh + 10px)}.cinematic-subtitle span{font-size:12px}
  .controls{gap:6px}.bottom-bar{padding:9px}.interaction-prompt{bottom:12px}
 }
+
+
+/* Final play-area layout: the game occupies the viewport without page scrolling. */
+*,*::before,*::after{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0!important;overflow:hidden!important}
+body{padding:0!important;min-height:100vh;min-height:100dvh}
+#game-shell{width:100vw;height:100vh;height:100dvh;min-height:0;margin:0;border:0;border-radius:0;display:flex;flex-direction:column;overflow:hidden}
+.topbar{flex:0 0 auto;min-height:66px;padding:8px 16px}
+.game-frame{position:relative;flex:1 1 auto;width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:auto;overflow:hidden}
+#game-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bottom-bar{flex:0 0 auto;min-height:42px;max-height:68px;padding:7px 14px;gap:9px;overflow:hidden}
+.controls{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px 9px}
+.controls span{font-size:7px;white-space:nowrap}
+.controls kbd{padding:3px 5px}
+.dialogue-panel{position:absolute;z-index:90;left:50%;bottom:56px;transform:translateX(-50%);width:min(570px,calc(100% - 32px));padding:13px 17px 11px;border:1px solid #d5bd944c;border-radius:10px;background:linear-gradient(145deg,#111e28f2,#1c2b34ed);box-shadow:0 15px 45px #0008;backdrop-filter:blur(14px);color:#f4f1e8;pointer-events:none}
+.dialogue-kicker{font-size:8px;font-weight:900;letter-spacing:1.6px;color:#d5b580}
+.dialogue-panel b{display:block;margin-top:5px;font-size:12px;letter-spacing:1px}
+.dialogue-panel p{margin:6px 0 8px;font-size:12px;line-height:1.5;color:#dce4e2}
+.dialogue-hint{font-size:7px;letter-spacing:1.3px;color:#9db5b2;font-weight:850}
+.scene-fade{position:absolute;inset:0;z-index:2400;background:#030507;opacity:0;pointer-events:none;transition:opacity .65s ease}
+@media(max-width:900px){
+ .topbar{min-height:59px;padding:6px 9px;gap:6px}
+ .brand{font-size:14px;letter-spacing:1px}
+ .location{font-size:7px}
+ .top-stats{gap:4px}
+ .stat{min-width:50px;padding:4px 5px}
+ .stat strong{font-size:10px}
+ .stat-label{font-size:6px}
+ .stat small{font-size:6px}
+ .bottom-bar{min-height:37px;padding:5px 8px}
+ .objective-line{font-size:7px}
+ .controls span{font-size:6px}
+}
+@media(max-width:760px){
+ .game-frame{aspect-ratio:auto;min-height:0;max-height:none}
+ .topbar{min-height:55px}
+ .mission-card{max-width:46%;width:185px}
+ .gps-card{width:118px}
+ .bottom-bar{max-height:54px}
+ .controls{gap:3px 5px}
+ .controls span:nth-child(n+6){display:none}
+ .dialogue-panel{bottom:46px}
+}
+@media(max-height:650px){
+ .topbar{min-height:52px;padding-top:4px;padding-bottom:4px}
+ .bottom-bar{min-height:34px;padding-top:3px;padding-bottom:3px}
+ .mission-card,.gps-card{top:8px}
+ .dialogue-panel{bottom:42px}
+}
