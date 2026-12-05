@@ -54,6 +54,9 @@ kbd{display:inline-block;min-width:17px;text-align:center;padding:3px 4px;margin
 
 /* Cinematic Leonida intro screen */
 .cinematic-intro{
+  position:fixed;
+  inset:0;
+  z-index:10000;
   display:block;
   overflow:hidden;
   isolation:isolate;
