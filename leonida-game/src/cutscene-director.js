@@ -52,7 +52,7 @@ export class CutsceneSequencer {
     };
     this.active = true;
     this.transitioning = false;
-    this.ui.setCinematic(true);
+    this.ui.setCinematic(true, false, this.canSkip);
     this.onState("CUTSCENE");
     this.applyFrame(0);
     return true;
@@ -172,8 +172,21 @@ export class CutsceneSequencer {
       this.applyFrame(Math.min(this.elapsed, this.duration));
       if (this.elapsed >= this.duration) {
         const callback = this.onComplete;
-        this.beginReturn();
-        this.pendingComplete = callback;
+        if (this.config.returnToFollow === false) {
+          this.active = false;
+          this.onComplete = null;
+          this.ui.setSubtitle("", "");
+          this.ui.setSkipProgress(0);
+          if (callback) {
+            callback();
+          } else {
+            this.ui.setCinematic(false, false);
+            this.onState("PLAYING");
+          }
+        } else {
+          this.beginReturn();
+          this.pendingComplete = callback;
+        }
       }
       return;
     }
