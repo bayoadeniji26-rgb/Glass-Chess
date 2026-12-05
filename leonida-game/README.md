@@ -63,7 +63,7 @@ leonida-game/
 
 ## Graphics troubleshooting
 
-If the page reports that no WebGL context can be created, the browser or graphics driver is not exposing WebGL. In Firefox, open Settings → General → Performance, enable hardware acceleration, fully quit Firefox, reopen it, and inspect about:support → Graphics. Mozilla's guide: https://support.mozilla.org/en-US/kb/upgrade-graphics-drivers-use-hardware-acceleration
+If the page reports that no WebGL context can be created, the browser or graphics driver is not exposing WebGL. In Firefox, inspect about:support → Graphics first. Check whether WebGL is enabled; update macOS through Apple menu → System Settings/Preferences → Software Update. In Settings → General → Performance, review the hardware-acceleration option. If WebGL is failing or the graphics driver is unstable, try toggling that option as a diagnostic and fully quit/reopen Firefox. Mozilla's guide: https://support.mozilla.org/en-US/kb/upgrade-graphics-drivers-use-hardware-acceleration
 
 The code is syntax-checked, but final visual performance still depends on the user's browser, GPU and available graphics memory. This is a prototype; character models and the city are not intended to match the detail of a commercial AAA game.
 
