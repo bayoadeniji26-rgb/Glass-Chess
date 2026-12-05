@@ -115,7 +115,7 @@ function openingCutscene(){
  const car=player.vehicle.root;
  const sx=city.spawn.x,sz=city.spawn.z;
  const sedanX=sx-4.5,sedanZ=sz-1.5;
- setActorPosition(characters[0],sx-9,sz+.3);
+ setActorPosition(characters[0],sx-5.7,sz+.2);
  setActorPosition(characters[1],sx+2.5,sz+1.4);
  j.rotation.y=-Math.PI/2;l.rotation.y=Math.PI/2;
  car.position.set(sedanX,0,sedanZ);car.rotation.y=0;car.visible=true;
@@ -135,12 +135,12 @@ function openingCutscene(){
   {timestamp:8.0,cameraPosition:[sx+5,3.8,sz+12],cameraLookAt:[sx+1,1.5,sz+9],fov:42,speaker:"Officer",dialogueLine:"Morning. Step away from the vehicle while we talk.",characterAnimations:[{actor:"Officer",animation:"talk",expression:"focused"},{actor:"Jason",animation:"idle",expression:"neutral"},{actor:"Lucia",animation:"idle",expression:"curious"}]},
   {timestamp:10.3,cameraPosition:[sx-2,3.2,sz+6],cameraLookAt:[sx-6,1.4,sz+.3],fov:40,speaker:"Jason",dialogueLine:"We're leaving. Nobody needs this to get complicated.",characterAnimations:[{actor:"Jason",animation:"talk",expression:"focused"}]},
   {timestamp:12.5,cameraPosition:[sx+3,2.8,sz+5],cameraLookAt:[sx+2.5,1.5,sz+1.4],fov:42,speaker:"Lucia",dialogueLine:"Go, Jason. I'll be fine.",characterAnimations:[{actor:"Lucia",animation:"talk",expression:"focused"},{actor:"Officer",animation:"idle",expression:"neutral"}]},
-  {timestamp:15.0,cameraPosition:[sx+10,5.2,sz+12],cameraLookAt:[sx-4,1.4,sz-3],fov:48,dialogueLine:"Jason gets into the sedan and pulls away." ,characterAnimations:[{actor:"Jason",animation:"door",expression:"focused"},{actor:"Lucia",animation:"idle",expression:"neutral"}]},
+  {timestamp:15.0,cameraPosition:[sx+10,5.2,sz+12],cameraLookAt:[sx-4,1.4,sz-3],fov:48,speaker:"Jason",dialogueLine:"I will call you when I get there.",characterAnimations:[{actor:"Jason",animation:"door",expression:"focused"},{actor:"Lucia",animation:"idle",expression:"neutral"}]},
   {timestamp:18.0,cameraPosition:[sx+3,2.8,sz+4.5],cameraLookAt:[sx+2.5,1.6,sz+1.4],fov:40,speaker:"Lucia",dialogueLine:"I need a minute to think.",characterAnimations:[{actor:"Lucia",animation:"idle",expression:"curious"}]},
   {timestamp:21.0,cameraPosition:[sx+1.5,2.4,sz+4],cameraLookAt:[sx+2.5,1.6,sz+1.4],fov:38,dialogueLine:"THE CITY WAKES UP."}
  ],actorPaths:[
-  {actor:"Officer",points:[{time:0,position:[sx+1,0,sz+14],rotation:.6},{time:7.2,position:[sx+1,0,sz+8.5],rotation:.6},{time:15,position:[sx+1,0,sz+8.5],rotation:.6}]},
-  {actor:"Story Sedan",points:[{time:0,position:[sedanX,0,sedanZ],rotation:0},{time:14.2,position:[sedanX,0,sedanZ],rotation:0},{time:18,position:[sedanX,0,sz-28],rotation:0},{time:21,position:[sedanX,0,sz-52],rotation:0}]},
+  {actor:"Officer",points:[{time:0,position:[sx+1,0,sz+14],rotation:.6},{time:7.2,position:[sx+1,0,sz+8.5],rotation:.6},{time:15,position:[sx+1,0,sz+8.5],rotation:.6}]},{actor:"Jason",points:[{time:0,position:[sx-5.7,0,sz+.2],rotation:-Math.PI/2},{time:12,position:[sx-5.7,0,sz+.2],rotation:-Math.PI/2},{time:14.8,position:[sx-5.6,0,sz-1.8],rotation:-Math.PI/2},{time:16.2,position:[sx-5.6,0,sz-1.8],rotation:-Math.PI/2}]},
+  {actor:"Story Sedan",points:[{time:0,position:[sedanX,0,sedanZ],rotation:0},{time:15.7,position:[sedanX,0,sedanZ],rotation:0},{time:18,position:[sedanX,0,sz-28],rotation:0},{time:21,position:[sedanX,0,sz-52],rotation:0}]},
   {actor:"Police Cruiser",points:[{time:0,position:[sx+1,0,sz+34],rotation:0},{time:7,position:[sx+1,0,sz+17],rotation:0},{time:15,position:[sx+1,0,sz+17],rotation:0},{time:21,position:[sx+1,0,sz+43],rotation:Math.PI}]}
  ],onComplete:()=>{
   setSceneFade(true);
@@ -204,6 +204,7 @@ function makePatrolCruiser(){
 }
 function updatePoliceLights(dt){
  if(!patrolCruiser)return;
+ if(director&&director.config&&director.config.id==="roadside-stop"&&director.elapsed>16.2&&characters[0])characters[0].rig.root.visible=false;
  const data=patrolCruiser.userData;data.lightClock=(data.lightClock||0)+dt;
  const redPhase=Math.sin(data.lightClock*13)>0;
  data.redLight.intensity=redPhase?2.8:.08;data.blueLight.intensity=redPhase?.08:2.8;
