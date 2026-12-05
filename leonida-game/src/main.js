@@ -231,10 +231,11 @@ function updatePoliceLights(dt){
  if(director&&director.config&&director.config.id==="roadside-stop"&&director.elapsed>16.2&&characters[0])characters[0].rig.root.visible=false;
  if(director&&director.config&&director.config.id==="sunrise-cafe"&&patrolCruiser.visible)patrolCruiser.visible=false;
  const data=patrolCruiser.userData;data.lightClock=(data.lightClock||0)+dt;
- const elapsedRoad=director&&director.config&&director.config.id==="roadside-stop"?director.elapsed:0;
- const cruiserSpeed=elapsedRoad<7.2?2.4:(elapsedRoad>15?4.2:0);
+ const inRoadsideScene=!!(director&&director.config&&director.config.id==="roadside-stop");
+ const elapsedRoad=inRoadsideScene?director.elapsed:0;
+ const cruiserSpeed=inRoadsideScene?(elapsedRoad<7.2?2.4:(elapsedRoad>15?4.2:0)):0;
  if(data.wheels&&cruiserSpeed)for(const wheel of data.wheels)wheel.rotation.x+=dt*cruiserSpeed*1.9;
- if(elapsedRoad>15.7&&player&&player.vehicle&&player.vehicle.wheels)for(const wheel of player.vehicle.wheels)wheel.rotation.x+=dt*5.3;
+ if(inRoadsideScene&&elapsedRoad>15.7&&player&&player.vehicle&&player.vehicle.wheels)for(const wheel of player.vehicle.wheels)wheel.rotation.x+=dt*5.3;
  const redPhase=Math.sin(data.lightClock*13)>0;
  data.redLight.intensity=redPhase?2.8:.08;data.blueLight.intensity=redPhase?.08:2.8;
  data.redBar.material.color.setHex(redPhase?0xff364b:0x51202b);
