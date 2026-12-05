@@ -133,3 +133,9 @@ kbd{display:inline-block;min-width:17px;text-align:center;padding:3px 4px;margin
  .enter-panel{width:100%;text-align:left}.enter-panel .primary-button{min-width:0;width:100%}
  .intro-copyright{bottom:12px;right:18px;font-size:6px}
 }
+
+.engine-error{width:min(360px,48%);min-width:225px;display:flex;flex-direction:column;gap:10px;text-align:left}
+.engine-error b{font-size:10px;letter-spacing:1.4px;color:#ffd1bc}
+.engine-error span{font-size:10px;line-height:1.5;color:#e3ceca;overflow-wrap:anywhere}
+.engine-error button{align-self:flex-start;border:1px solid #e8b9a0;background:#3f2930;color:#fff1e8;padding:10px 13px;border-radius:2px;font-size:9px;font-weight:850;letter-spacing:1px;cursor:pointer}
+@media(max-width:700px){.engine-error{width:100%;min-width:0}.engine-error button{width:100%}}
