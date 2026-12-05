@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101b25">
+  <meta name="description" content="Leonida Drive — a browser-based open-world driving game.">
+  <title>Leonida Drive — Open World</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main id="game-shell">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <div class="brand">LEONIDA<span> DRIVE</span></div>
+        <div class="location">VICE CITY · LEONIDA</div>
+      </div>
+      <div class="top-stats">
+        <div class="stat"><span class="stat-label">SPEED</span><strong id="speed">000</strong><small>MPH</small></div>
+        <div class="stat"><span class="stat-label">CASH</span><strong id="cash">$250</strong></div>
+        <div class="stat"><span class="stat-label">VEHICLE</span><strong id="vehicle-state">READY</strong></div>
+      </div>
+    </header>
+
+    <section class="game-frame">
+      <canvas id="game-canvas" aria-label="3D open-world driving game"></canvas>
+
+      <div class="hud-left">
+        <div class="mission-kicker">CURRENT OBJECTIVE</div>
+        <div class="mission-name" id="mission-name">THE MARINA RUN</div>
+        <div class="mission-copy" id="mission-copy">Drive to the glowing marker by the waterfront.</div>
+        <div class="progress-track"><div id="mission-progress"></div></div>
+      </div>
+
+      <div class="minimap-wrap">
+        <div class="map-label">VICE CITY <span>GPS</span></div>
+        <canvas id="minimap" width="180" height="180"></canvas>
+      </div>
+
+      <div class="toast" id="toast">Jason's sedan is ready.</div>
+
+      <div class="overlay" id="start-overlay">
+        <div class="menu-card">
+          <div class="eyebrow">WELCOME TO THE STATE OF LEONIDA</div>
+          <h1>YOUR CITY.<br><em>YOUR DRIVE.</em></h1>
+          <p>A free-roam driving experience. Cruise the streets, explore the waterfront, collect cash, and complete jobs around Vice City.</p>
+          <button id="start-button" class="primary-button">START GAME <span>→</span></button>
+          <div class="menu-foot">WASD / ARROWS TO DRIVE · SPACE TO BRAKE</div>
+        </div>
+      </div>
+
+      <div class="pause-overlay hidden" id="pause-overlay">
+        <div class="pause-card">
+          <div class="eyebrow">VICE CITY</div>
+          <h2>PAUSED</h2>
+          <p>Your city is waiting.</p>
+          <button id="resume-button" class="primary-button">RESUME</button>
+          <button id="restart-button" class="secondary-button">RESTART DRIVE</button>
+        </div>
+      </div>
+
+      <div class="mission-complete hidden" id="complete-overlay">
+        <div class="complete-card">
+          <div class="eyebrow">JOB COMPLETE</div>
+          <h2 id="complete-title">NICE DRIVE.</h2>
+          <p id="complete-copy">You reached the marina.</p>
+          <button id="next-button" class="primary-button">NEXT JOB →</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="bottom-bar">
+      <div class="objective-line"><span class="live-dot"></span><span id="status-line">FREE ROAM AVAILABLE · FOLLOW THE GREEN GPS MARKER</span></div>
+      <div class="controls">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> DRIVE</span>
+        <span><kbd>SPACE</kbd> BRAKE</span>
+        <span><kbd>R</kbd> RESET CAR</span>
+        <span><kbd>M</kbd> MAP</span>
+        <span><kbd>ESC</kbd> PAUSE</span>
+      </div>
+    </footer>
+  </main>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
