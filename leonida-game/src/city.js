@@ -121,7 +121,12 @@ export function buildCity(THREE,scene,physics){const blockers=[],vaultables=[],p
     physics.addStaticBox(x,h/2,z,w/2,h/2,d/2);
   }
   box(THREE,group,w+.8,.7,d+.8,mat(THREE,0x817e75),0,h+.32,0);
-  box(THREE,group,w+.4,.35,.35,mat(THREE,0xf1ddbd),0,1,d/2+.12);
+  if(!enterable)box(THREE,group,w+.4,.35,.35,mat(THREE,0xf1ddbd),0,1,d/2+.12);
+  else{
+    const trimWidth=(w-4.5)/2,trim=mat(THREE,0xf1ddbd);
+    box(THREE,group,trimWidth,.35,.35,trim,-(2.25+trimWidth/2),1,d/2+.12);
+    box(THREE,group,trimWidth,.35,.35,trim,2.25+trimWidth/2,1,d/2+.12);
+  }
   const cols=Math.max(3,Math.floor(w/4.5)),rows=Math.max(2,Math.min(9,Math.floor(h/4.6)));
   for(let row=0;row<rows;row++){
     const yy=3.2+row*Math.max(3.1,(h-5)/rows);
