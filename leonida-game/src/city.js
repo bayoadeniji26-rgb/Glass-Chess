@@ -39,10 +39,27 @@ function createInterior(THREE,scene,poi,index,physics){
     box(THREE,root,12,.35,3.4,dark,0,.9,-4);
     box(THREE,root,13,.2,.5,accent,0,1.12,-4);
     box(THREE,root,4,.8,2.1,mat(THREE,0x9b9b91),-6,.4,3);
+    const cabinet=mat(THREE,0x354651,.54,.28),tool=mat(THREE,0xc0a36e,.38,.55);
+    for(const px of [-9.2,9.2]){
+      box(THREE,root,2.3,2.3,1.15,cabinet,px,1.15,-7.1);
+      for(let shelf=0;shelf<3;shelf++)box(THREE,root,2.35,.08,1.2,tool,px,0.55+shelf*.72,-7.1);
+      for(let can=0;can<3;can++){const drum=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.65,12),mat(THREE,[0x567a7f,0x9b7656,0x6c6d76][can]));drum.position.set(px-0.6+can*.6,.36,-5.3);root.add(drum);}
+    }
+    box(THREE,root,7,.18,.3,tool,0,5.9,-2);
   }else if(poi.kind==="bank"){
     box(THREE,root,8,1.15,2.2,dark,0,.58,-3.8);
     box(THREE,root,6,.25,1.8,accent,0,1.28,-3.8);
     for(const side of [-1,1])box(THREE,root,.5,2.2,1.2,accent,side*8,1.1,-5);
+    const bench=mat(THREE,0x665347,.78),plant=mat(THREE,0x3e8058);
+    for(let seat=0;seat<3;seat++){
+      box(THREE,root,2.3,.22,.85,bench,-8+seat*8,.62,5.2);
+      box(THREE,root,2.3,.85,.15,dark,-8+seat*8,1.05,5.56);
+      for(const leg of [-.85,.85])box(THREE,root,.1,.55,.1,accent,-8+seat*8+leg,.28,5.2);
+    }
+    for(const px of [-10.3,10.3]){
+      const pot=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,.55,10),bench);pot.position.set(px,.28,-6.4);root.add(pot);
+      const leaves=new THREE.Mesh(new THREE.SphereGeometry(.8,10,8),plant);leaves.position.set(px,1,-6.4);leaves.scale.y=1.35;root.add(leaves);
+    }
   }else if(poi.kind==="salon"){
     for(let i=0;i<3;i++){
       const chair=new THREE.Group();
@@ -51,7 +68,11 @@ function createInterior(THREE,scene,poi,index,physics){
       const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,.9,8),accent);
       pole.position.y=.45;chair.add(pole);chair.position.set(-7+i*7,0,0);root.add(chair);
       box(THREE,root,2,2.8,.15,mat(THREE,0x68838b,.2,.3),-7+i*7,2.2,-depth/2+1.2);
+      box(THREE,root,2.1,.12,.18,accent,-7+i*7,3.65,-depth/2+1.2);
+      for(let jar=0;jar<3;jar++){const bottle=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.42,10),mat(THREE,[0x7b9d9d,0xc49a76,0x9b6676][jar],.28));bottle.position.set(-7+i*7-.6+jar*.6,3.35,-depth/2+1.05);root.add(bottle);}
     }
+    box(THREE,root,8,.18,.85,dark,0,.92,-4.3);
+    for(let mirror=0;mirror<3;mirror++)box(THREE,root,2.1,2.85,.14,mat(THREE,0x9bb5b4,.14,.28),-7+mirror*7,2.7,-depth/2+.6);
   }else if(poi.kind==="boutique"){
     const oak=mat(THREE,0x4d3d38,.55),brass=mat(THREE,0xb48d5b,.3,.62),cloth=mat(THREE,0xd0b89e,.9),mirror=new THREE.MeshStandardMaterial({color:0xa7c6c5,roughness:.12,metalness:.38});
     for(const side of [-1,1]){
@@ -217,6 +238,18 @@ function createInterior(THREE,scene,poi,index,physics){
       const leaves=new THREE.Mesh(new THREE.SphereGeometry(.7,8,6),mat(THREE,0x3d805b));
       leaves.position.set(sx,.9,depth*.27);leaves.scale.y=1.3;root.add(leaves);
     }
+    const quilt=mat(THREE,0x718c92,.9),pillow=mat(THREE,0xe5d9c5,.92),wardrobe=mat(THREE,0x76533c,.78);
+    box(THREE,root,4.5,.5,6,quilt,width*.27,.35,-depth*.22);
+    box(THREE,root,4.5,.25,1.1,wardrobe,width*.27,.74,-depth*.22-2.4);
+    for(const pillowSide of [-1,1])box(THREE,root,1.5,.18,.85,pillow,width*.27+pillowSide*.95,.7,-depth*.22-2);
+    box(THREE,root,3.2,4.8,1.05,wardrobe,-width*.32,2.4,-depth*.25);
+    box(THREE,root,5.5,.24,2.2,wood,width*.1,.95,depth*.28);
+    for(const chairSide of [-1,1]){
+      box(THREE,root,.9,.18,.9,sofa,width*.1+chairSide*2.4,.58,depth*.28);
+      box(THREE,root,.9,1.2,.15,wood,width*.1+chairSide*2.4,1.2,depth*.7);
+    }
+    box(THREE,root,5,.16,1.2,wood,-width*.15,1.35,-depth*.05);
+    for(let frame=0;frame<2;frame++)box(THREE,root,1.5,1.7,.12,mat(THREE,frame?0xa47a58:0x5d7f86),-width*.23+frame*2.1,3.9,-depth/2+.45);
   }else{
     box(THREE,root,9,.9,1.7,dark,0,.5,-4);
     box(THREE,root,8,.16,1.5,accent,0,1,-4);
