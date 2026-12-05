@@ -3,7 +3,7 @@ function box(THREE,parent,w,h,d,material,x,y,z){const mesh=new THREE.Mesh(new TH
 function labelTexture(text,accent="#f0c27c"){const canvas=document.createElement("canvas");canvas.width=512;canvas.height=128;const ctx=canvas.getContext("2d");ctx.fillStyle="#12232d";ctx.fillRect(0,0,512,128);ctx.fillStyle=accent;ctx.fillRect(0,0,12,128);ctx.fillStyle="#fff7e9";ctx.font="900 36px Arial";ctx.textAlign="center";ctx.fillText(text.toUpperCase(),270,78);return new THREE.CanvasTexture(canvas);}
 function makeSign(THREE,parent,text,x,y,z,color){const texture=labelTexture(text,color);const sign=new THREE.Mesh(new THREE.PlaneGeometry(7.4,1.85),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));sign.position.set(x,y,z);parent.add(sign);}
 function addPalm(THREE,scene,x,z,scale=1){const group=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18*scale,.29*scale,6.2*scale,9),mat(THREE,0x806046));trunk.position.y=3.1*scale;group.add(trunk);for(let i=0;i<8;i++){const angle=Math.PI*2*i/8;const leaf=new THREE.Mesh(new THREE.ConeGeometry(.8*scale,5.8*scale,6),mat(THREE,i%2?0x277650:0x39885c));leaf.position.set(Math.sin(angle)*1.5*scale,5.8*scale,Math.cos(angle)*1.5*scale);leaf.rotation.z=Math.cos(angle)*.86;leaf.rotation.x=Math.sin(angle)*.86;group.add(leaf);}group.position.set(x,0,z);scene.add(group);return group;}
-function createInterior(THREE,scene,poi,index){
+function createInterior(THREE,scene,poi,index,physics){
   const root=new THREE.Group(),x=poi.x,z=poi.z;
   const width=Math.max(14,Math.min(25,(poi.width||32)-4));
   const depth=Math.max(14,Math.min(23,(poi.depth||30)-5));
@@ -16,6 +16,9 @@ function createInterior(THREE,scene,poi,index){
   box(THREE,root,width,roomHeight,.45,wall,0,roomHeight/2,-depth/2+.225);
   box(THREE,root,.45,roomHeight,depth,wall,-width/2+.225,roomHeight/2,0);
   box(THREE,root,.45,roomHeight,depth,wall,width/2-.225,roomHeight/2,0);
+  physics.addStaticBox(x,roomHeight/2,z-depth/2+.225,width/2,roomHeight/2,.225);
+  physics.addStaticBox(x-width/2+.225,roomHeight/2,z,.225,roomHeight/2,depth/2);
+  physics.addStaticBox(x+width/2-.225,roomHeight/2,z,.225,roomHeight/2,depth/2);
   box(THREE,root,width,.22,depth,wall,0,roomHeight+.11,0);
   const lamp=new THREE.PointLight(0xffd89a,16,32);
   lamp.position.set(0,5.8,0);root.add(lamp);
@@ -174,4 +177,4 @@ for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
     }
   }
 }
-enterables.forEach((item,i)=>createInterior(THREE,scene,item,i));const trees=[];for(let x=-220;x<=180;x+=40)for(let z=-220;z<=180;z+=80){if(Math.abs(x)<22&&Math.abs(z)<28)continue;trees.push(addPalm(THREE,scene,x+12,z+18,.68+random()*.2));}for(let x=-200;x<=200;x+=80)for(let z=-200;z<=200;z+=80){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.14,6,8),mat(THREE,0x465158));pole.position.set(x+13,3,z+13);scene.add(pole);const arm=box(THREE,scene,1.6,.12,.12,mat(THREE,0x59666a),x+13,5.8,z+13);const bulb=new THREE.PointLight(0xffd596,0,20);bulb.position.set(x+13.8,5.65,z+13);scene.add(bulb);bulb.userData.streetLamp=true;streetLights.push(bulb);}function makeVault(x,z,w,d){box(THREE,scene,w,.85,d,mat(THREE,0x998b79),x,.43,z);physics.addStaticBox(x,.42,z,w/2,.42,d/2);blockers.push({x,z,halfX:w/2,halfZ:d/2});vaultables.push({x,z,halfX:w/2,halfZ:d/2});}makeVault(15,16,4.6,.6);makeVault(-14,-15,4.6,.6);makeVault(65,14,4.4,.6);return{blockers,vaultables,poi,enterables,trees,streetLights,streetCenters,waterStartX:286,worldRadius:290,spawn:{x:-8,z:8},carSpawn:{x:-3,z:10,yaw:0},storyMarker:{x:165,z:-75},playerStart:{x:-8,z:8}};}
+enterables.forEach((item,i)=>createInterior(THREE,scene,item,i,physics));const trees=[];for(let x=-220;x<=180;x+=40)for(let z=-220;z<=180;z+=80){if(Math.abs(x)<22&&Math.abs(z)<28)continue;trees.push(addPalm(THREE,scene,x+12,z+18,.68+random()*.2));}for(let x=-200;x<=200;x+=80)for(let z=-200;z<=200;z+=80){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.14,6,8),mat(THREE,0x465158));pole.position.set(x+13,3,z+13);scene.add(pole);const arm=box(THREE,scene,1.6,.12,.12,mat(THREE,0x59666a),x+13,5.8,z+13);const bulb=new THREE.PointLight(0xffd596,0,20);bulb.position.set(x+13.8,5.65,z+13);scene.add(bulb);bulb.userData.streetLamp=true;streetLights.push(bulb);}function makeVault(x,z,w,d){box(THREE,scene,w,.85,d,mat(THREE,0x998b79),x,.43,z);physics.addStaticBox(x,.42,z,w/2,.42,d/2);blockers.push({x,z,halfX:w/2,halfZ:d/2});vaultables.push({x,z,halfX:w/2,halfZ:d/2});}makeVault(15,16,4.6,.6);makeVault(-14,-15,4.6,.6);makeVault(65,14,4.4,.6);return{blockers,vaultables,poi,enterables,trees,streetLights,streetCenters,waterStartX:286,worldRadius:290,spawn:{x:-8,z:8},carSpawn:{x:-3,z:10,yaw:0},storyMarker:{x:165,z:-75},playerStart:{x:-8,z:8}};}
