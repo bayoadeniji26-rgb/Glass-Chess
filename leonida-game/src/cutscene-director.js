@@ -71,7 +71,7 @@ export class CutsceneSequencer {
       const actor = this.actorLookup(action.actor);
       if (!actor) continue;
       if (action.expression && actor.setExpression) actor.setExpression(action.expression);
-      if (action.animation && actor.animator) actor.animator.play(action.animation, 1.0);
+      if (action.animation && actor.animator) actor.animator.play(action.animation, action.duration || (action.animation === "talk" ? 2.6 : 1.0));
       if (action.position) actor.root.position.set(action.position[0], action.position[1] || 0, action.position[2]);
       if (typeof action.rotation === "number") actor.root.rotation.y = action.rotation;
     }
