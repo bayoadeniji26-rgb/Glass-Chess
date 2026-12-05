@@ -56,6 +56,7 @@ function setCharacter(index) {
     "STAMINA " + item.rig.stats.stamina +
     "  /  MOBILITY " + item.rig.stats.mobility +
     "  /  FOCUS " + item.rig.stats.focus;
+  $("inspector-expression").textContent = "EXPRESSION: " + item.rig.expression.toUpperCase();
   if (inspecting) setCharacterWireframe(true);
 }
 
@@ -253,6 +254,14 @@ $("reset-button").addEventListener("click", () => {
 
 $("study-close").addEventListener("click", () => {
   if (inspecting) toggleInspector();
+});
+
+$("expression-button").addEventListener("click", () => {
+  const rig = characters[activeCharacter].rig;
+  const choices = ["neutral", "focused", "curious", "cheerful"];
+  const next = (choices.indexOf(rig.expression) + 1) % choices.length;
+  rig.setExpression(choices[next]);
+  $("inspector-expression").textContent = "EXPRESSION: " + rig.expression.toUpperCase();
 });
 
 window.addEventListener("keydown", event => {
