@@ -19,7 +19,7 @@ let wantedLevel=0,nextTreeContact=0;
 const characters=[];
 const story={chapter:"PROLOGUE",chapterName:"THE FIRST NIGHT",mission:"THE FIRST NIGHT",objective:"Take in the coast. The next stop is waiting.",marker:{x:165,z:-75},progress:0,partnerSwitch:false};
 function setState(state){gameState=state;}
-function speakLine(speaker,line){if(!line||!window.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined")return;try{window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(line);utterance.rate=1.02;utterance.pitch=speaker==="Lucia"?1.02:(speaker==="Jason"?.92:.96);utterance.volume=.82;window.speechSynthesis.speak(utterance);}catch(error){console.warn("Dialogue voice unavailable:",error);}}
+function speakLine(speaker,line){if(!speaker||!line||!window.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined")return;try{window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(line);utterance.rate=1.02;utterance.pitch=speaker==="Lucia"?1.02:(speaker==="Jason"?.92:.96);utterance.volume=.82;window.speechSynthesis.speak(utterance);}catch(error){console.warn("Dialogue voice unavailable:",error);}}
 function setSceneFade(value){const overlay=$("scene-fade");if(overlay)overlay.style.opacity=value?"1":"0";}
 function say(text){$("toast").textContent=text;$("toast").classList.add("show");toastTimer=2.7;}
 function cashText(){ $("cash").textContent="$"+cash.toLocaleString("en-US"); }
@@ -59,7 +59,7 @@ function prepareCafeStart(){
  characters.slice(2).forEach(item=>{if(item!==cafeHost)item.rig.root.visible=false;});
  if(ambience&&ambience.npcs){
   ambience.npcs.forEach((npc,index)=>{
-   const spots=[[-8.2,2.6],[8.2,-8.2],[-7.5,-7.5]];
+   const spots=[[-8.2,2.6],[8.2,5.2],[-7.5,-7.5]];
    npc.rig.root.visible=index<3;
    if(index<3){
     const spot=spots[index],px=cafePoi.x+spot[0],pz=cafePoi.z+spot[1];
