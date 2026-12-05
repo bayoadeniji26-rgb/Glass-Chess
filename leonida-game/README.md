@@ -9,7 +9,7 @@ leonida-game/
 ├── index.html
 ├── style.css
 └── src/
-    ├── engine.js             # WebGL capability check; low-power WebGL renderer
+    ├── engine.js             # WebGL capability check; anti-aliased renderer and soft shadows
     ├── physics.js            # Cannon-es world, gravity, dynamic player body
     ├── city.js               # Expanded city grid, buildings, roads, service interiors
     ├── character.js          # Articulated Jason/Lucia/NPC rigs and micro-animations
@@ -27,7 +27,7 @@ leonida-game/
 - Cannon-es player body, ground contact and static building collision shapes.
 - Expanded 620-unit city grid with colored road surfaces, sidewalks, building facades, glass, signs, palms, a beach and marina.
 - Articulated low-poly character rigs with different silhouettes, hair and outfits for Jason and Lucia; named NPC rigs for Cal, Raul and Brian.
-- Third-person follow camera, mouse orbit and zoom.
+- Third-person follow camera with a rear offset, a minimum zoom that prevents first-person clipping, mouse orbit and zoom. Press V to restore the default third-person camera.
 - WASD walking/driving, Shift sprint, C crouch, Space jump/brake, and E interactions.
 - The sedan starts beside the player. Enter with E, drive with WASD, and exit with E.
 - A story opening plays before control is handed to the player. The gold waterfront trigger starts a second multi-shot Jason/Lucia scene.
@@ -36,8 +36,8 @@ leonida-game/
 - Protagonist switching is locked until the story milestone. Tab only switches after the game unlocks the partner.
 - Character Study Mode pauses the simulation; I opens/closes it and Tab browses characters while inspecting. Rig wireframes and facial-expression presets are available.
 - M opens the city map. Its service directory can set a GPS destination. P opens the phone and calls a story contact.
-- The salon, clothing boutique, bank, auto shop, furniture shop and Key Lento house have enterable interiors. The auto shop includes working wash and paint actions; the other service menus expand with later story modules.
-- Pedestrians, birds, a passing aircraft, wind in the palms, changing sky colors, a moving sun and street lights make the district feel alive.
+- The salon, clothing boutique, bank, auto shop, furniture shop, Key Lento house and generated residential buildings have real entrances and walkable interiors at their map locations. Press E at a front entrance to go inside; explore on foot, press E near the exit to leave, or use E at the marked counter/service point to open a shop menu.
+- Pedestrians, birds, a passing aircraft, wind in the palms, changing sky colors, a distant moving sun and street lights make the district feel alive.
 - A quiet original ambient synth pad starts after the player clicks Begin Story. Browsers generally require a user gesture before audio can play.
 
 ## Controls
@@ -59,13 +59,14 @@ leonida-game/
 | T | Sit pose |
 | Escape | Pause / resume |
 | Mouse drag | Orbit camera |
+| V | Restore third-person camera framing |
 | Mouse wheel | Zoom camera |
 
 ## Graphics troubleshooting
 
 If the page reports that no WebGL context can be created, the browser or graphics driver is not exposing WebGL. In Firefox, inspect about:support → Graphics first. Check whether WebGL is enabled; update macOS through Apple menu → System Settings/Preferences → Software Update. In Settings → General → Performance, review the hardware-acceleration option. If WebGL is failing or the graphics driver is unstable, try toggling that option as a diagnostic and fully quit/reopen Firefox. Mozilla's guide: https://support.mozilla.org/en-US/kb/upgrade-graphics-drivers-use-hardware-acceleration
 
-The code is syntax-checked, but final visual performance still depends on the user's browser, GPU and available graphics memory. This is a prototype; character models and the city are not intended to match the detail of a commercial AAA game.
+The renderer uses anti-aliasing, soft directional shadows and a modest pixel-ratio increase. Final visual performance still depends on the browser, GPU and available graphics memory. This is a prototype; character models and the city are not intended to match the detail of a commercial AAA game.
 
 ## Roadmap
 
