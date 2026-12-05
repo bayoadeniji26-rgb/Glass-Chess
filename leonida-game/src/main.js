@@ -1,347 +1,107 @@
-import { createEngine } from "./engine.js";
-import { createPhysics } from "./physics.js";
-import { buildCity } from "./city.js";
-import { createCharacter, MicroAnimationController, setRigWireframe } from "./character.js";
-import { PlayerController } from "./controls.js";
+import {createEngine} from "./engine.js";
+import {createPhysics} from "./physics.js";
+import {buildCity} from "./city.js";
+import {createCharacter,MicroAnimationController,setRigWireframe} from "./character.js";
+import {PlayerController} from "./controls.js";
+import {CutsceneSequencer} from "./cutscene-director.js";
+import {createAmbientLife,DayNightCycle} from "./ambient-world.js";
+import {drawCityMap,populatePoiList} from "./map.js";
+import {AmbientAudio} from "./audio.js";
 
-const $ = id => document.getElementById(id);
-const canvas = $("game-canvas");
-const keys = Object.create(null);
+const $=id=>document.getElementById(id);
+const canvas=$("game-canvas"),keys=Object.create(null);
+let THREE,renderer,scene,camera,physics,city,player,ambience,dayNight,director,audio;
+let gameState="BOOT",lastTime=0,elapsed=0,cash=250,activeCharacter=0,storyMarker=null,markerGlow=null;
+let introPlayed=false,markerCutscenePlayed=false,switchUnlocked=false,currentPoi=null,callContact=null;
+let cameraYaw=.18,cameraPitch=.24,cameraDistance=8.6,toastTimer=0,overlayReturnState="PLAYING";
+let wantedLevel=0;
+const characters=[];
+const story={chapter:"PROLOGUE",chapterName:"THE FIRST NIGHT",mission:"THE FIRST NIGHT",objective:"Take in the coast. The next stop is waiting.",marker:{x:165,z:-75},progress:0,partnerSwitch:false};
+function setState(state){gameState=state;}
+function say(text){$("toast").textContent=text;$("toast").classList.add("show");toastTimer=2.7;}
+function cashText(){ $("cash").textContent="$"+cash.toLocaleString("en-US"); }
+function updateMission(chapter,title,copy){story.chapter=chapter;story.chapterName=title;story.objective=copy;$("chapter-label").textContent=chapter+" · "+(chapter==="CHAPTER 1"?"JUST LIKE PARADISE":"SOUTH COAST");$("mission-name").textContent=title;$("mission-copy").textContent=copy;$("mission-progress").style.width=story.progress+"%";$("status-line").textContent=copy.toUpperCase();}
 
-let THREE;
-let renderer;
-let player;
-let running = false;
-let paused = false;
-let inspecting = false;
-let activeCharacter = 0;
-let cameraYaw = 0.3;
-let cameraPitch = 0.24;
-let cameraDistance = 8.5;
-let lastTime = 0;
-let elapsed = 0;
-let toastTimer = 0;
+function actorLookup(name){return characters.find(a=>a.rig.name.toLowerCase()===String(name).toLowerCase()||a.shortName.toLowerCase()===String(name).toLowerCase())||null;}
+function cameraPose(){const target=player.inVehicle?player.vehicle.root.position.clone().add(new THREE.Vector3(0,1.1,0)):player.rig.root.position.clone().add(new THREE.Vector3(0,1.25,0));const distance=player.inVehicle?cameraDistance+2:cameraDistance;const horizontal=distance*Math.cos(cameraPitch);const position=new THREE.Vector3(target.x+Math.sin(cameraYaw)*horizontal,target.y+1.1+Math.sin(cameraPitch)*distance,target.z+Math.cos(cameraYaw)*horizontal);followCamera.position.copy(position);followCamera.lookAt(target);return{position:position,quaternion:followCamera.quaternion.clone(),fov:camera.fov};}
+const followCamera={position:null,quaternion:null,lookAt:()=>{}};
 
-function message(text) {
-  $("toast").textContent = text;
-  $("toast").classList.add("show");
-  toastTimer = 2.4;
+function setCinematic(active,fading=false){const frame=$("game-frame"),bars=$("cinematic-bars"),subtitle=$("cinematic-subtitle"),skip=$("skip-prompt");if(active){document.body.classList.add("cinematic-active");frame.classList.add("cinematic-active");bars.classList.add("shown");skip.classList.remove("hidden");}else if(fading){document.body.classList.add("cinematic-active");frame.classList.add("cinematic-active");skip.classList.add("hidden");}else{document.body.classList.remove("cinematic-active");frame.classList.remove("cinematic-active");bars.classList.remove("shown");skip.classList.add("hidden");subtitle.classList.add("hidden");$("cinematic-bars").style.setProperty("--cinema-amount","0");}}
+const cutsceneUI={
+ setCinematic(active,fading){setCinematic(active,fading);},
+ setCinematicProgress(value){$("cinematic-bars").style.setProperty("--cinema-amount",String(value));$("cinematic-subtitle").style.opacity=String(value);},
+ setSubtitle(speaker,line){const sub=$("cinematic-subtitle");if(line){$("subtitle-speaker").textContent=speaker?String(speaker).toUpperCase():"";$("subtitle-line").textContent=line;sub.classList.remove("hidden");}else sub.classList.add("hidden");},
+ setSkipProgress(value){$("skip-progress").style.width=(value*100)+"%";}
+};
+function setActorPosition(actor,x,z){actor.root.position.set(x,0,z);}
+function setCharacter(index,fromStory=false){if(!switchUnlocked&&!fromStory){say("Character switching unlocks later in the story.");return;}if(gameState!=="PLAYING"&&gameState!=="PAUSED")return;activeCharacter=index%2;const selected=characters[activeCharacter];const companion=characters[1-activeCharacter];player.setCharacter(selected.rig,selected.animator);companion.rig.root.visible=true;$("character-name").textContent=selected.shortName.toUpperCase();say("Playing as "+selected.rig.name+".");}
+function toggleCharacter(){if(!switchUnlocked){say("Keep following Jason's story. Switching is not unlocked yet.");return;}setCharacter(activeCharacter+1);}
+function setCharacterWireframe(enabled){characters.slice(0,2).forEach(a=>setRigWireframe(a.rig,enabled));}
+let inspecting=false;
+function toggleInspector(){if(gameState!=="PLAYING"&&gameState!=="PAUSED")return;inspecting=!inspecting;if(inspecting){setState("PAUSED");$("inspector-panel").classList.remove("hidden");$("inspector-hint").classList.remove("hidden");setCharacterWireframe(true);fillInspector();say("Character Study Mode. Drag to orbit and use the wheel to zoom.");}else{$("inspector-panel").classList.add("hidden");$("inspector-hint").classList.add("hidden");setCharacterWireframe(false);setState("PLAYING");say("Returning to the story.");}}
+function fillInspector(){const rig=characters[activeCharacter].rig;$("inspector-name").textContent=rig.name;$("inspector-bio").textContent=rig.bio;$("inspector-layers").textContent=rig.layerTags.join(" · ");$("inspector-stats").textContent="STAMINA "+rig.stats.stamina+" / MOBILITY "+rig.stats.mobility+" / FOCUS "+rig.stats.focus;$("inspector-expression").textContent="EXPRESSION: "+rig.expression.toUpperCase();}
+function clearKeys(){Object.keys(keys).forEach(k=>keys[k]=false);}
+
+function getFollowPose(){const pose=cameraPose();return pose;}
+function startCutscene(config){if(!director||director.active||director.transitioning)return false;clearKeys();return director.play(config);}
+function openingCutscene(){const j=characters[0].rig.root,l=characters[1].rig.root;setActorPosition(characters[0],city.spawn.x,city.spawn.z);setActorPosition(characters[1],city.spawn.x+4,city.spawn.z+1.5);j.rotation.y=.4;l.rotation.y=-.4;player.vehicle.root.position.set(city.carSpawn.x,0,city.carSpawn.z);player.vehicle.root.rotation.y=.12;$("start-overlay").classList.add("hidden");introPlayed=true;startCutscene({id:"prologue-opening",skippable:true,keyframes:[
+{timestamp:0,cameraPosition:[32,27,42],cameraLookAt:[-3,1.4,10],fov:62,dialogueLine:"VICE CITY. THE SOUTH COAST. A NIGHT THAT CHANGES EVERYTHING."},
+{timestamp:2.0,cameraPosition:[13,8,25],cameraLookAt:[-5,1.6,10],fov:55,speaker:"Jason",dialogueLine:"We should get moving. The coast road gets busy after dark.",characterAnimations:[{actor:"Jason",animation:"wave",expression:"focused"},{actor:"Lucia",animation:"idle",expression:"curious"}]},
+{timestamp:4.2,cameraPosition:[1.5,4.2,16],cameraLookAt:[-3,1.5,10],fov:48,speaker:"Lucia",dialogueLine:"Then take the long way. I want to see the city.",characterAnimations:[{actor:"Lucia",animation:"wave",expression:"cheerful"},{actor:"Jason",animation:"idle",expression:"neutral"}]},
+{timestamp:6.3,cameraPosition:[8,3.6,7],cameraLookAt:[2,1.3,13],fov:46,speaker:"Jason",dialogueLine:"Stay close. We'll figure out the next stop together.",characterAnimations:[{actor:"Jason",animation:"door",expression:"focused"}]},
+{timestamp:8.0,cameraPosition:[20,8,25],cameraLookAt:[-3,1.1,11],fov:58,speaker:"Lucia",dialogueLine:"I'm right here. Let's go.",characterAnimations:[{actor:"Lucia",animation:"idle",expression:"cheerful"}]}
+],actorPaths:[{actor:"Lucia",points:[{time:0,position:[-4,0,9.5],rotation:-.4},{time:4.5,position:[-1,0,10.5],rotation:.25},{time:8,position:[-1,0,10.5],rotation:.25}]}],onComplete:()=>{story.progress=0;updateMission("CHAPTER 1","JUST LIKE PARADISE","Reach the gold marker by the waterfront.");say("Chapter 1 started. Follow the gold marker.");}});}
+
+function marinaCutscene(){if(markerCutscenePlayed)return;markerCutscenePlayed=true;startCutscene({id:"marina-meeting",skippable:true,keyframes:[
+{timestamp:0,cameraPosition:[story.marker.x-18,15,story.marker.z+22],cameraLookAt:[story.marker.x,1,story.marker.z],fov:60,dialogueLine:"SOUTH COAST MARINA · A QUIETER PART OF TOWN."},
+{timestamp:1.8,cameraPosition:[story.marker.x-5,4.2,story.marker.z+9],cameraLookAt:[story.marker.x,1.5,story.marker.z],fov:48,speaker:"Lucia",dialogueLine:"You made it. I was beginning to think you'd missed the turn.",characterAnimations:[{actor:"Lucia",animation:"wave",expression:"curious"},{actor:"Jason",animation:"idle",expression:"neutral"}]},
+{timestamp:3.8,cameraPosition:[story.marker.x+3.5,3.1,story.marker.z+2.8],cameraLookAt:[story.marker.x-1,1.6,story.marker.z],fov:42,speaker:"Jason",dialogueLine:"I said I'd be here. What's the plan?",characterAnimations:[{actor:"Jason",animation:"wave",expression:"focused"},{actor:"Lucia",animation:"idle",expression:"neutral"}]},
+{timestamp:5.8,cameraPosition:[story.marker.x-2.2,2.6,story.marker.z+3.8],cameraLookAt:[story.marker.x+1,1.8,story.marker.z],fov:40,speaker:"Lucia",dialogueLine:"First, we get settled. Then we decide what comes next.",characterAnimations:[{actor:"Lucia",animation:"pickup",expression:"cheerful"}]},
+{timestamp:7.7,cameraPosition:[story.marker.x-10,6,story.marker.z+12],cameraLookAt:[story.marker.x,1,story.marker.z],fov:55,speaker:"Jason",dialogueLine:"All right. Let's make this place feel like home.",characterAnimations:[{actor:"Jason",animation:"idle",expression:"neutral"},{actor:"Lucia",animation:"idle",expression:"curious"}]}
+],actorPaths:[{actor:"Jason",points:[{time:0,position:[story.marker.x-2,0,story.marker.z+2],rotation:.1},{time:3,position:[story.marker.x-1,0,story.marker.z+1],rotation:.2}]},{actor:"Lucia",points:[{time:0,position:[story.marker.x+2.5,0,story.marker.z],rotation:Math.PI},{time:2.5,position:[story.marker.x+1,0,story.marker.z],rotation:Math.PI+.2}]}],onComplete:()=>{switchUnlocked=true;story.partnerSwitch=true;story.progress=100;updateMission("CHAPTER 1","A PLACE TO CALL HOME","Character switching is now available. Continue to the Key Lento safehouse.");say("Story milestone reached. Character switching is now unlocked.");if(markerGlow)markerGlow.visible=false;}});}
+
+function makeStoryMarker(){const group=new THREE.Group();const gold=new THREE.MeshStandardMaterial({color:0xffd078,emissive:0xe78c25,emissiveIntensity:1.4,roughness:.25});markerGlow=new THREE.Mesh(new THREE.TorusGeometry(5.2,.4,10,42),gold);markerGlow.rotation.x=Math.PI/2;group.add(markerGlow);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.25,.65,9,12,1,true),new THREE.MeshBasicMaterial({color:0xffc767,transparent:true,opacity:.18,side:THREE.DoubleSide}));beam.position.y=4.5;group.add(beam);const top=new THREE.Mesh(new THREE.SphereGeometry(.58,12,10),new THREE.MeshBasicMaterial({color:0xfff0c5}));top.position.y=8.8;group.add(top);group.position.set(story.marker.x,0,story.marker.z);scene.add(group);return group;}
+
+function setupPhone(){document.querySelectorAll(".contact-row").forEach(row=>row.addEventListener("click",()=>{callContact=row.dataset.contact;$("call-avatar").textContent=callContact[0];$("call-name").textContent=callContact.toUpperCase();$("call-strip").classList.remove("hidden");$("phone-overlay").classList.add("hidden");setState("PLAYING");audio.playTone(660,.18);say("Calling "+callContact+".");}));$("end-call").addEventListener("click",()=>{$("call-strip").classList.add("hidden");callContact=null;say("Call ended.");});document.querySelectorAll(".phone-shortcuts button").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.app==="map"){closePhone();openMap();}else say("Phone settings are being prepared for a later story update.");}));}
+function openMap(){if(gameState!=="PLAYING"&&gameState!=="PAUSED")return;overlayReturnState=gameState==="PAUSED"?"PAUSED":"PLAYING";setState("MAP");$("map-overlay").classList.remove("hidden");renderMap();audio.playTone(520,.1);}
+function closeMap(){ $("map-overlay").classList.add("hidden");setState(overlayReturnState==="PAUSED"?"PAUSED":"PLAYING");canvas.focus();}
+function renderMap(){drawCityMap($("full-map"),city,player,story.marker,!!player.inInterior);drawCityMap($("minimap"),city,player,story.marker,!!player.inInterior);}
+function openPhone(){if(gameState!=="PLAYING"&&gameState!=="PAUSED")return;overlayReturnState=gameState==="PAUSED"?"PAUSED":"PLAYING";setState("PHONE");$("phone-overlay").classList.remove("hidden");audio.playTone(520,.1);}
+function closePhone(){$("phone-overlay").classList.add("hidden");setState(overlayReturnState==="PAUSED"?"PAUSED":"PLAYING");canvas.focus();}
+function openStore(poi){currentPoi=poi;setState("STORE");$("store-type").textContent=poi.kind.toUpperCase()+" · SERVICE";$("store-title").textContent=poi.name;$("store-description").textContent=poi.kind==="salon"?"Choose a fresh style and make the city your own.":poi.kind==="garage"?"Give your sedan a little care before the next drive.":poi.kind==="bank"?"Your current wallet balance is shown below.":poi.kind==="safehouse"?"This is your Key Lento safehouse. More furnishing options unlock with the story.":"Browse local styles and home goods.";const actions=$("store-actions");actions.innerHTML="";const entries=poi.kind==="salon"?[["Browse hair styles","hair"],["Close shop","close"]]:poi.kind==="boutique"?[["Preview clothing","clothes"],["Close shop","close"]]:poi.kind==="garage"?[["Clean the sedan","clean"],["Change car color","paint"],["Close shop","close"]]:poi.kind==="bank"?[["Check account balance","balance"],["Close bank","close"]]:poi.kind==="safehouse"?[["View safehouse","home"],["Close house","close"]]:[["Browse home items","furniture"],["Close shop","close"]];entries.forEach(([label,action])=>{const button=document.createElement("button");button.type="button";button.className="store-action";button.textContent=label;button.dataset.action=action;actions.appendChild(button);});actions.querySelectorAll("button").forEach(button=>button.addEventListener("click",()=>storeAction(button.dataset.action)));$("store-overlay").classList.remove("hidden");}
+function storeAction(action){if(action==="close"){closeStore();return;}if(action==="balance"){say("Available cash: $"+cash.toLocaleString("en-US")+".");audio.playTone(620,.12);return;}if(action==="clean"){say("The sedan gets a quick wash. Looking better.");audio.playTone(740,.14);return;}if(action==="paint"){say("Car color previews are part of the next customization update.");return;}if(action==="hair"||action==="clothes"){say("Style customization is a later story unlock.");return;}if(action==="home"||action==="furniture"){say("Safehouse furnishing unlocks as the campaign progresses.");return;}}
+function closeStore(){ $("store-overlay").classList.add("hidden");setState("PLAYING");canvas.focus();}
+function updateInteractionPrompt(){if(!player||gameState!=="PLAYING"){$("interaction-prompt").classList.add("hidden");return;}let label="",near=false;if(player.inInterior){label="EXIT "+player.inInterior.name;near=true;}else{let nearest=null,nearestDist=999;for(const poi of city.poi){const d=Math.hypot(player.body.position.x-poi.door.x,player.body.position.z-poi.door.z);if(d<nearestDist){nearestDist=d;nearest=poi;}}if(nearest&&nearestDist<9){label="ENTER "+nearest.name;near=true;}else if(!player.inVehicle&&Math.hypot(player.body.position.x-player.vehicle.root.position.x,player.body.position.z-player.vehicle.root.position.z)<7.2){label="GET IN SEDAN";near=true;}else if(player.inVehicle){label="EXIT SEDAN";near=true;}}$("interaction-copy").textContent=label;$("interaction-prompt").classList.toggle("hidden",!near);}
+function interact(){if(player.inInterior){const interior=player.inInterior;player.exitInterior();$("store-overlay").classList.add("hidden");setState("PLAYING");return;}let nearest=null,dist=999;for(const poi of city.poi){const d=Math.hypot(player.body.position.x-poi.door.x,player.body.position.z-poi.door.z);if(d<dist){dist=d;nearest=poi;}}if(nearest&&dist<9){player.enterInterior(nearest);openStore(nearest);return;}player.interactVehicle();}
+function updateCompanion(dt){if(!switchUnlocked)return;const other=characters[1-activeCharacter];if(!other||!other.rig.root.visible)return;const target=player.inVehicle?player.vehicle.root.position:player.rig.root.position;const pos=other.rig.root.position,dx=(target.x-Math.sin(player.rig.root.rotation.y)*2.7)-pos.x,dz=(target.z+Math.cos(player.rig.root.rotation.y)*2.7)-pos.z,dist=Math.hypot(dx,dz);if(dist>2.6){const step=Math.min(dist-2.0,3.1*dt);pos.x+=dx/dist*step;pos.z+=dz/dist*step;other.rig.root.rotation.y=Math.atan2(dx,-dz);other.animator.locomotion("walk");}else other.animator.locomotion("idle");other.animator.update(dt);}
+function updateHud(){if(!player)return;$("speed").textContent=String(player.getSpeedMph()).padStart(3,"0");$("vehicle-state").textContent=player.inVehicle?"DRIVING":(player.isSwimming?"SWIMMING":"ON FOOT");$("character-name").textContent=characters[activeCharacter].shortName.toUpperCase();cashText();}
+function handleStoreActionKey(){if(gameState==="STORE"){closeStore();return;}}
+function startGame(){if(gameState!=="TITLE")return;audio.start();audio.setEnabled(true);openingCutscene();}
+function setupControls(){
+$("start-button").addEventListener("click",startGame);
+$("map-close").addEventListener("click",closeMap);$("phone-close").addEventListener("click",closePhone);$("store-close").addEventListener("click",closeStore);
+$("resume-button").addEventListener("click",()=>{setState("PLAYING");$("pause-overlay").classList.add("hidden");canvas.focus();});
+$("pause-map").addEventListener("click",()=>{ $("pause-overlay").classList.add("hidden");openMap();});
+$("pause-settings").addEventListener("click",()=>say("Graphics, audio and save settings are coming in a later module."));
+$("reset-button").addEventListener("click",()=>{player.reset();$("pause-overlay").classList.add("hidden");setState("PLAYING");say("Chapter checkpoint restarted.");});
+$("expression-button").addEventListener("click",()=>{const rig=characters[activeCharacter].rig,values=["neutral","focused","curious","cheerful"];rig.setExpression(values[(values.indexOf(rig.expression)+1)%values.length]);fillInspector();});
+$("study-close").addEventListener("click",()=>{if(inspecting)toggleInspector();});
+$("map-overlay").addEventListener("click",e=>{if(e.target===$("map-overlay"))closeMap();});
+$("phone-overlay").addEventListener("click",e=>{if(e.target===$("phone-overlay"))closePhone();});
+setupPhone();
+window.addEventListener("keydown",event=>{const key=event.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," ","tab"].includes(key))event.preventDefault();if(gameState==="CUTSCENE"){if(key===" ")director.setSkipHeld(true);return;}if(gameState==="MAP"){if(key==="m"||key==="escape")closeMap();return;}if(gameState==="PHONE"){if(key==="p"||key==="escape")closePhone();return;}if(gameState==="STORE"){if(key==="escape"||key==="e")closeStore();return;}if(key==="escape"){if(inspecting){toggleInspector();return;}if(gameState==="PAUSED"){setState("PLAYING");$("pause-overlay").classList.add("hidden");}else if(gameState==="PLAYING"){clearKeys();setState("PAUSED");$("pause-chapter").textContent=story.chapter+" · "+story.chapterName;$("pause-overlay").classList.remove("hidden");}return;}if(gameState==="TITLE"){if(key==="enter")startGame();return;}if(gameState!=="PLAYING")return;if(key==="m"){openMap();return;}if(key==="p"){openPhone();return;}if(key==="tab"){toggleCharacter();return;}if(key==="i"){toggleInspector();return;}if(key==="e"){interact();return;}if(key==="r"){player.reset();return;}if(key===" "&&!player.inVehicle){player.jump();return;}if(key==="f"){if(ambience.shakeTreeNear(player.rig.root.position,city.trees)){say("The palm leaves sway in the sea breeze.");audio.playTone(460,.08);}else{characters[activeCharacter].animator.play("pickup",.8);say("Nothing nearby to pick up.");}return;}if(key==="h"){characters[activeCharacter].animator.play("wave",1);return;}if(key==="g"){characters[activeCharacter].animator.play("repair",1.1);return;}if(key==="t"){characters[activeCharacter].animator.play("sit",1.2);return;}keys[key]=true;});
+window.addEventListener("keyup",event=>{const key=event.key.toLowerCase();if(key===" ")director&&director.setSkipHeld(false);keys[key]=false;});
+window.addEventListener("blur",()=>{clearKeys();if(director)director.setSkipHeld(false);});
+canvas.addEventListener("pointerdown",event=>{if(gameState!=="PLAYING"&&gameState!=="PAUSED")return;canvas.setPointerCapture(event.pointerId);canvas.dataset.dragX=String(event.clientX);canvas.dataset.dragY=String(event.clientY);});
+canvas.addEventListener("pointermove",event=>{if(!canvas.hasPointerCapture(event.pointerId))return;const ox=Number(canvas.dataset.dragX||event.clientX),oy=Number(canvas.dataset.dragY||event.clientY);cameraYaw-=(event.clientX-ox)*.006;cameraPitch=THREE.MathUtils.clamp(cameraPitch+(event.clientY-oy)*.003,-.12,.72);canvas.dataset.dragX=String(event.clientX);canvas.dataset.dragY=String(event.clientY);});
+canvas.addEventListener("pointerup",event=>{if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);});
+canvas.addEventListener("wheel",event=>{if(gameState==="PLAYING"||gameState==="PAUSED")cameraDistance=THREE.MathUtils.clamp(cameraDistance+event.deltaY*.008,5,16);},{passive:true});
+canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();setState("ERROR");showBootError(new Error("The graphics context was lost. Close other graphics-heavy tabs and reload."));});
 }
-
-function showBootError(error) {
-  $("loading-panel").classList.add("hidden");
-  $("enter-panel").classList.add("hidden");
-  $("engine-error").classList.remove("hidden");
-  $("intro-kicker").textContent = "VICE CITY IS TEMPORARILY UNAVAILABLE";
-  $("engine-error-copy").textContent = (error && error.message) ?
-    error.message : "The browser could not initialize the 3D engine.";
-}
-
-function setProgress(value, label, tip) {
-  $("loading-bar").style.width = value + "%";
-  $("loading-percent").textContent = String(value).padStart(2, "0") + "%";
-  $("loading-status").textContent = label;
-  $("loading-tip").textContent = tip;
-}
-
-function setCharacter(index) {
-  activeCharacter = index % characters.length;
-  const item = characters[activeCharacter];
-  player.setCharacter(item.rig, item.animator);
-  $("character-name").textContent = item.rig.name.toUpperCase();
-  $("inspector-name").textContent = item.rig.name;
-  $("inspector-bio").textContent = item.rig.bio;
-  $("inspector-layers").textContent = item.rig.layerTags.join(" · ");
-  $("inspector-stats").textContent =
-    "STAMINA " + item.rig.stats.stamina +
-    "  /  MOBILITY " + item.rig.stats.mobility +
-    "  /  FOCUS " + item.rig.stats.focus;
-  $("inspector-expression").textContent = "EXPRESSION: " + item.rig.expression.toUpperCase();
-  if (inspecting) setCharacterWireframe(true);
-}
-
-const characters = [];
-
-function setCharacterWireframe(enabled) {
-  characters.forEach(item => setRigWireframe(item.rig, enabled));
-}
-
-function toggleInspector() {
-  inspecting = !inspecting;
-  $("inspector-panel").classList.toggle("hidden", !inspecting);
-  $("inspector-hint").classList.toggle("hidden", !inspecting);
-  if (inspecting) {
-    paused = true;
-    clearKeys();
-    setCharacterWireframe(true);
-    message("Character Study Mode — drag to orbit; wheel to zoom.");
-  } else {
-    setCharacterWireframe(false);
-    paused = false;
-    message("Back to free roam.");
-  }
-}
-
-function clearKeys() {
-  Object.keys(keys).forEach(key => { keys[key] = false; });
-}
-
-function getCameraTarget() {
-  if (player.inVehicle) {
-    return player.vehicle.root.position.clone().add(new THREE.Vector3(0, 1.1, 0));
-  }
-  return player.rig.root.position.clone().add(new THREE.Vector3(0, 1.3, 0));
-}
-
-function updateCamera(dt) {
-  const target = getCameraTarget();
-  if (inspecting) {
-    const radius = Math.max(2.7, cameraDistance * 0.66);
-    const orbit = elapsed * 0.16 + cameraYaw;
-    const focus = target.clone().add(new THREE.Vector3(0, 0.3, 0));
-    const destination = new THREE.Vector3(
-      focus.x + Math.sin(orbit) * radius,
-      focus.y + 1.0 + Math.sin(cameraPitch) * 1.7,
-      focus.z + Math.cos(orbit) * radius
-    );
-    camera.position.lerp(destination, 1 - Math.exp(-dt * 3.5));
-    camera.lookAt(focus);
-    return;
-  }
-
-  const distance = player.inVehicle ? cameraDistance + 2 : cameraDistance;
-  const horizontal = distance * Math.cos(cameraPitch);
-  const destination = new THREE.Vector3(
-    target.x + Math.sin(cameraYaw) * horizontal,
-    target.y + 1.4 + Math.sin(cameraPitch) * distance,
-    target.z + Math.cos(cameraYaw) * horizontal
-  );
-  camera.position.lerp(destination, 1 - Math.exp(-dt * 5));
-  camera.lookAt(target);
-}
-
-function resize() {
-  if (!renderer) return;
-  const width = canvas.clientWidth || 960;
-  const height = canvas.clientHeight || 540;
-  renderer.setSize(width, height, false);
-  camera.aspect = width / height;
-  camera.updateProjectionMatrix();
-}
-
-let scene;
-let camera;
-let city;
-let physics;
-let clock;
-
-async function boot() {
-  setProgress(12, "CHECKING GRAPHICS", "Choosing the most compatible graphics mode.");
-  const engine = await createEngine(canvas);
-  THREE = engine.THREE;
-  renderer = engine.renderer;
-
-  setProgress(42, "BUILDING THE CITY", "Generating the starter streets and waterfront.");
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x9bbabd);
-  scene.fog = new THREE.Fog(0x9bbabd, 95, 240);
-
-  camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.1, 420);
-  camera.position.set(0, 8, 12);
-
-  scene.add(new THREE.HemisphereLight(0xdaf3ff, 0x64715f, 1.9));
-  const sun = new THREE.DirectionalLight(0xffe0bb, 2.2);
-  sun.position.set(-45, 75, -55);
-  scene.add(sun);
-
-  physics = await createPhysics();
-  city = buildCity(THREE, scene, physics);
-
-  setProgress(72, "RIGGING THE PROTAGONISTS", "Preparing the character controls and animation states.");
-  const jason = createCharacter(THREE, {
-    name: "Jason",
-    skinColor: 0xb98360,
-    shirtColor: 0x557a7c,
-    pantsColor: 0x343c49,
-    hairColor: 0x292522,
-    layers: ["linen shirt", "dark trousers", "casual shoes", "short hair"],
-    bio: "A practical, observant local trying to build a steadier life on the south coast.",
-    stats: { stamina: 82, mobility: 74, focus: 78 }
-  });
-  const lucia = createCharacter(THREE, {
-    name: "Lucia",
-    skinColor: 0xa86f50,
-    shirtColor: 0x9d6559,
-    pantsColor: 0x273847,
-    hairColor: 0x211d1c,
-    layers: ["casual top", "coastal trousers", "street shoes", "tied-back hair"],
-    bio: "A determined Vice City resident focused on independence, family and a fresh start.",
-    stats: { stamina: 76, mobility: 84, focus: 86 }
-  });
-
-  characters.push(
-    { rig: jason, animator: new MicroAnimationController(jason) },
-    { rig: lucia, animator: new MicroAnimationController(lucia) }
-  );
-  scene.add(jason.root, lucia.root);
-  lucia.root.visible = false;
-
-  player = new PlayerController(
-    THREE,
-    physics,
-    scene,
-    city,
-    jason,
-    characters[0].animator,
-    message
-  );
-
-  setProgress(92, "CALIBRATING THE CAMERA", "Third-person orbit and follow camera are ready.");
-  resize();
-  window.addEventListener("resize", resize);
-
-  setCharacter(0);
-  $("graphics-mode").textContent = engine.graphicsMode;
-  $("loading-panel").classList.add("hidden");
-  $("enter-panel").classList.remove("hidden");
-  $("intro-kicker").textContent = "THE CITY IS READY TO EXPLORE";
-  $("start-button").disabled = false;
-  $("start-button").focus();
-  clock = new THREE.Clock();
-  requestAnimationFrame(loop);
-}
-
-function loop(timestamp) {
-  requestAnimationFrame(loop);
-  const dt = Math.min((timestamp - (lastTime || timestamp)) / 1000, 0.04);
-  lastTime = timestamp;
-  elapsed += dt;
-
-  if (running && !paused && !inspecting) {
-    player.update(dt, keys, cameraYaw);
-    $("speed").textContent = String(player.getSpeedMph()).padStart(3, "0");
-    $("vehicle-state").textContent = player.inVehicle ? "DRIVING" : (player.isSwimming ? "SWIMMING" : "ON FOOT");
-    $("status-line").textContent = player.inVehicle ?
-      "SEDAN ACTIVE · E TO EXIT" : "FREE ROAM · TAB SWITCHES CHARACTER · I CHARACTER STUDY";
-  }
-
-  updateCamera(dt);
-  if (toastTimer > 0) {
-    toastTimer -= dt;
-    if (toastTimer <= 0) $("toast").classList.remove("show");
-  }
-  if (renderer && scene && camera) renderer.render(scene, camera);
-}
-
-$("start-button").addEventListener("click", () => {
-  running = true;
-  paused = false;
-  $("start-overlay").classList.add("hidden");
-  $("pause-overlay").classList.add("hidden");
-  message("Welcome to Vice City. Explore on foot or enter the sedan.");
-});
-
-$("resume-button").addEventListener("click", () => {
-  paused = false;
-  $("pause-overlay").classList.add("hidden");
-});
-
-$("reset-button").addEventListener("click", () => {
-  if (player) player.reset();
-  paused = false;
-  $("pause-overlay").classList.add("hidden");
-});
-
-$("study-close").addEventListener("click", () => {
-  if (inspecting) toggleInspector();
-});
-
-$("expression-button").addEventListener("click", () => {
-  const rig = characters[activeCharacter].rig;
-  const choices = ["neutral", "focused", "curious", "cheerful"];
-  const next = (choices.indexOf(rig.expression) + 1) % choices.length;
-  rig.setExpression(choices[next]);
-  $("inspector-expression").textContent = "EXPRESSION: " + rig.expression.toUpperCase();
-});
-
-window.addEventListener("keydown", event => {
-  const key = event.key.toLowerCase();
-  if (key === "tab" || ["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) event.preventDefault();
-
-  if (key === "enter" && !running && !$("enter-panel").classList.contains("hidden")) {
-    $("start-button").click();
-    return;
-  }
-  if (key === "i" && running) {
-    if (!inspecting) toggleInspector();
-    return;
-  }
-  if (inspecting) {
-    if (key === "escape" || key === "i") toggleInspector();
-    if (key === "tab") setCharacter(activeCharacter + 1);
-    return;
-  }
-
-  keys[key] = true;
-  if (key === "escape" && running) {
-    paused = !paused;
-    $("pause-overlay").classList.toggle("hidden", !paused);
-    clearKeys();
-  }
-  if (!running || paused || !player) return;
-  if (key === "e") player.interactVehicle();
-  if (key === " " && !player.inVehicle) player.jump();
-  if (key === "r") player.reset();
-  if (key === "tab") {
-    event.preventDefault();
-    setCharacter(activeCharacter + 1);
-    message("Now playing as " + characters[activeCharacter].rig.name + ".");
-  }
-  if (key === "p") player.animator.play("phone", 1.6);
-  if (key === "f") player.animator.play("pickup", 0.85);
-  if (key === "h") player.animator.play("wave", 1.0);
-  if (key === "g") player.animator.play("repair", 1.1);
-  if (key === "t") player.animator.play("sit", 1.4);
-});
-
-window.addEventListener("keyup", event => {
-  keys[event.key.toLowerCase()] = false;
-});
-window.addEventListener("blur", clearKeys);
-
-canvas.addEventListener("pointerdown", event => {
-  if (!running || (paused && !inspecting)) return;
-  canvas.setPointerCapture(event.pointerId);
-  canvas.dataset.dragX = String(event.clientX);
-  canvas.dataset.dragY = String(event.clientY);
-});
-canvas.addEventListener("pointermove", event => {
-  if (!canvas.hasPointerCapture(event.pointerId)) return;
-  const oldX = Number(canvas.dataset.dragX || event.clientX);
-  const oldY = Number(canvas.dataset.dragY || event.clientY);
-  cameraYaw -= (event.clientX - oldX) * 0.006;
-  cameraPitch = THREE.MathUtils.clamp(
-    cameraPitch + (event.clientY - oldY) * 0.003,
-    -0.12,
-    0.72
-  );
-  canvas.dataset.dragX = String(event.clientX);
-  canvas.dataset.dragY = String(event.clientY);
-});
-canvas.addEventListener("pointerup", event => {
-  if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
-});
-canvas.addEventListener("wheel", event => {
-  if (!running) return;
-  cameraDistance = THREE.MathUtils.clamp(cameraDistance + event.deltaY * 0.008, 4.5, 14);
-}, { passive: true });
-
-canvas.addEventListener("webglcontextlost", event => {
-  event.preventDefault();
-  running = false;
-  showBootError(new Error("The graphics context was lost. Close other graphics-heavy tabs, then reload Leonida Drive."));
-});
-
-window.addEventListener("beforeunload", clearKeys);
-
+function showBootError(error){$("loading-panel").classList.add("hidden");$("enter-panel").classList.add("hidden");$("engine-error").classList.remove("hidden");$("intro-kicker").textContent="VICE CITY IS TEMPORARILY UNAVAILABLE";$("engine-error-copy").textContent=error&&error.message?error.message:"The browser could not initialize the 3D engine.";}
+function resize(){if(!renderer||!camera)return;const width=canvas.clientWidth||960,height=canvas.clientHeight||540;renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();}
+function updateWorld(dt){elapsed+=dt;dayNight.update(dt);ambience.update(dt,elapsed,city.trees);for(const item of characters){if(item!==characters[activeCharacter]&&item!==characters[1-activeCharacter])item.animator.update(dt);}if(activeCharacter<2&&switchUnlocked)updateCompanion(dt);if(storyMarker){storyMarker.position.y=Math.sin(elapsed*2)*.12;markerGlow.rotation.z+=dt*.42;markerGlow.scale.setScalar(1+Math.sin(elapsed*2.5)*.055);}if(gameState==="PLAYING"){player.update(dt,keys,cameraYaw);if(!switchUnlocked)characters[1].animator.update(dt);updateCompanion(dt);const distance=Math.hypot(player.rig.root.position.x-story.marker.x,player.rig.root.position.z-story.marker.z);if(!markerCutscenePlayed&&distance<8){clearKeys();marinaCutscene();}updateInteractionPrompt();}updateHud();if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$("toast").classList.remove("show");}if(gameState==="PLAYING"&&Math.floor(elapsed*3)%3===0)drawCityMap($("minimap"),city,player,story.marker,!!player.inInterior);}
+let ambientLight,sunLight;
+async function boot(){setState("BOOT");$("loading-bar").style.width="5%";$("loading-status").textContent="CHECKING GRAPHICS";$("loading-percent").textContent="05%";const engine=await createEngine(canvas);THREE=engine.THREE;renderer=engine.renderer;scene=new THREE.Scene();scene.background=new THREE.Color(0xa4bac0);scene.fog=new THREE.Fog(0xa4bac0,150,520);camera=new THREE.PerspectiveCamera(60,16/9,.1,1400);camera.position.set(0,8,14);ambientLight=new THREE.HemisphereLight(0xd9efff,0x606b54,1.5);scene.add(ambientLight);sunLight=new THREE.DirectionalLight(0xffd8af,2.2);sunLight.position.set(-45,75,-55);scene.add(sunLight);$("loading-bar").style.width="28%";$("loading-status").textContent="BUILDING THE STREETS";physics=await createPhysics();city=buildCity(THREE,scene,physics);$("loading-bar").style.width="48%";$("loading-status").textContent="PREPARING CHARACTERS";const jason=createCharacter(THREE,{name:"Jason Duval",skinColor:0xb98360,shirtColor:0x567a7b,pantsColor:0x343c49,hairColor:0x2a241f,hairStyle:"short",layers:["coastal overshirt","dark trousers","leather sneakers","short textured hair"],bio:"Jason is a measured, practical local who has spent years trying to build a steady life on the south coast. He knows the back roads and the people who live along them.",stats:{stamina:82,mobility:74,focus:78}});const lucia=createCharacter(THREE,{name:"Lucia Caminos",skinColor:0xa86f50,shirtColor:0x9d6559,pantsColor:0x273847,hairColor:0x211d1c,hairStyle:"ponytail",slim:true,shoeColor:0x332c2d,layers:["fitted coastal top","blue denim","street trainers","long tied-back hair"],bio:"Lucia is determined, sharp and independent. She wants a fresh start in Leonida and is learning to trust the people who stand beside her.",stats:{stamina:76,mobility:84,focus:86}});characters.push({rig:jason,animator:new MicroAnimationController(jason),shortName:"Jason"},{rig:lucia,animator:new MicroAnimationController(lucia),shortName:"Lucia"});scene.add(jason.root,lucia.root);jason.root.position.set(city.spawn.x,0,city.spawn.z);jason.root.rotation.y=.4;lucia.root.position.set(city.spawn.x+4,0,city.spawn.z+1.5);lucia.root.rotation.y=-.4;const npcConfigs=[{name:"Cal Hampton",skinColor:0x9f785f,shirtColor:0x697c80,pantsColor:0x41464c,hairStyle:"short",hairColor:0x34251e,bio:"A cautious local who spends more time observing than talking."},{name:"Raul Bautista",skinColor:0x98694c,shirtColor:0x6d5c49,pantsColor:0x343b45,hairStyle:"short",hairColor:0x211c19,bio:"A confident and well-connected figure from the marina district."},{name:"Brian Heder",skinColor:0xc18c6e,shirtColor:0x8d7255,pantsColor:0x40444b,hairStyle:"short",hairColor:0x4a3329,bio:"A long-time local who knows the coast and its changing neighborhoods."}];for(let i=0;i<npcConfigs.length;i++){const rig=createCharacter(THREE,npcConfigs[i]);rig.root.position.set(-45+i*45,0,-25+i*14);scene.add(rig.root);characters.push({rig,animator:new MicroAnimationController(rig),shortName:npcConfigs[i].name.split(" ")[0]});}player=new PlayerController(THREE,physics,scene,city,jason,characters[0].animator,say);player.rig.root.visible=true;player.vehicle.root.position.set(city.carSpawn.x,0,city.carSpawn.z);ambience=createAmbientLife(THREE,scene);dayNight=new DayNightCycle(THREE,scene,sunLight,ambientLight);storyMarker=makeStoryMarker();$("loading-bar").style.width="82%";$("loading-status").textContent="DIRECTING THE OPENING";director=new CutsceneSequencer(THREE,camera,cutsceneUI,actorLookup,getFollowPose,setState);setupControls();populatePoiList($("poi-list"),city.poi,item=>{say("Map location selected: "+item.name+". Visit its marker.");closeMap();});resize();window.addEventListener("resize",resize);followCamera.position=new THREE.Vector3();camera.lookAt(0,0,0);$("graphics-mode").textContent=engine.graphicsMode;$("loading-bar").style.width="100%";$("loading-percent").textContent="100%";$("loading-status").textContent="CITY READY";$("loading-tip").textContent="Sound begins when you start the story.";await new Promise(resolve=>setTimeout(resolve,250));$("loading-panel").classList.add("hidden");$("enter-panel").classList.remove("hidden");$("start-button").disabled=false;$("intro-kicker").textContent="THE CITY IS READY";setState("TITLE");requestAnimationFrame(loop);}
+function loop(timestamp){requestAnimationFrame(loop);const dt=Math.min((timestamp-(lastTime||timestamp))/1000,.04);lastTime=timestamp;if(gameState==="CUTSCENE"||gameState==="TRANSITION"){director.update(dt);if(gameState==="CUTSCENE"){characters.slice(0,2).forEach(a=>a.animator.update(dt));}}else if(gameState==="PLAYING"){updateWorld(dt);}else if(gameState==="TITLE"){dayNight.update(dt*.25);ambience.update(dt*.25,elapsed,city.trees);}if(camera&&renderer&&scene){if(gameState==="PLAYING"||gameState==="PAUSED"||gameState==="MAP"||gameState==="PHONE"||gameState==="STORE"){const pose=getFollowPose();if(gameState!=="PAUSED"&&!inspecting){camera.position.lerp(pose.position,1-Math.exp(-dt*4.2));camera.quaternion.slerp(pose.quaternion,1-Math.exp(-dt*4.2));camera.fov=THREE.MathUtils.lerp(camera.fov,pose.fov,1-Math.exp(-dt*4));camera.updateProjectionMatrix();}}renderer.render(scene,camera);}if(gameState==="PLAYING"&&player&&Math.floor(elapsed*2)%2===0){}}
 boot().catch(showBootError);
