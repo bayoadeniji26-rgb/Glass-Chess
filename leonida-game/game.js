@@ -389,7 +389,7 @@ window.addEventListener("keydown",e=>{
   if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(key))e.preventDefault();
   keys[key]=true;
   if(key==="escape"){if(!paused)pauseGame();else resumeGame();}
-  if(key==="m"){mapVisible=!mapVisible;$(".minimap-wrap").style.display=mapVisible?"block":"none";}
+  if(key==="m"){mapVisible=!mapVisible;document.querySelector(".minimap-wrap").style.display=mapVisible?"block":"none";}
   if(key==="r"){
     player.x=-400;player.z=-400;player.yaw=0;player.speed=0;
     playerCar.position.set(player.x,0,player.z);playerCar.rotation.y=0;
