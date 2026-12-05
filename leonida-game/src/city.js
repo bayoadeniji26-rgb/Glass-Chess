@@ -408,6 +408,11 @@ for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
         }
       }
       makeSign(THREE,exterior,"SUNRISE CAFE",0,6.7,15.4,"#f2d19a");
+      const asphalt=mat(THREE,0x485052,.94),parkingLine=mat(THREE,0xe5dfc8,.86);
+      box(THREE,scene,12,.12,9.5,asphalt,cx+22,.035,cz+22);
+      for(const lineSide of [-1,1])box(THREE,scene,.12,.035,8.7,parkingLine,cx+22+lineSide*5.1,.115,cz+22);
+      box(THREE,scene,10.3,.035,.12,parkingLine,cx+22,.115,cz+26.35);
+      box(THREE,scene,12,.18,.55,mat(THREE,0x9b9c91),cx+22,.09,cz+27.1);
     }
     poi.push(special);enterables.push(special);
   }else{
