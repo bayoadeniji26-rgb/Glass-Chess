@@ -22,7 +22,7 @@ export async function createEngine(canvas) {
     stencil: false,
     premultipliedAlpha: false,
     preserveDrawingBuffer: false,
-    powerPreference: "high-performance",
+    powerPreference: "low-power",
     failIfMajorPerformanceCaveat: false
   };
 
@@ -64,14 +64,14 @@ export async function createEngine(canvas) {
       context: gl,
       antialias: true,
       alpha: false,
-      powerPreference: "high-performance",
+      powerPreference: "low-power",
       failIfMajorPerformanceCaveat: false
     });
   } catch (error) {
     throw new Error("The browser created a graphics context, but Three.js could not use it: " + error.message);
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.3));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
   renderer.setSize(canvas.clientWidth || 960, canvas.clientHeight || 540, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
