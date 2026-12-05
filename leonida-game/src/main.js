@@ -11,27 +11,30 @@ import {AmbientAudio} from "./audio.js";
 const $=id=>document.getElementById(id);
 function enableShadowGroup(root){if(!root||!root.traverse)return;root.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});}
 const canvas=$("game-canvas"),keys=Object.create(null);
-let THREE,renderer,scene,camera,physics,city,player,ambience,dayNight,director,audio,ambientLight,sunLight;
+let THREE,renderer,scene,camera,physics,city,player,ambience,dayNight,director,audio,ambientLight,sunLight,patrolCruiser,cafePoi,cafeHost,policeOfficer,activeConversation=null;
 let gameState="BOOT",lastTime=0,elapsed=0,cash=250,activeCharacter=0,storyMarker=null,markerGlow=null;
 let introPlayed=false,markerCutscenePlayed=false,switchUnlocked=false,currentPoi=null,callContact=null;
-let cameraYaw=.4,cameraPitch=.16,cameraDistance=12.5,toastTimer=0,overlayReturnState="PLAYING",activeWaypoint=null,routeMarker=null;
+let cameraYaw=.4,cameraPitch=.14,cameraDistance=11.5,toastTimer=0,overlayReturnState="PLAYING",activeWaypoint=null,routeMarker=null;
 let wantedLevel=0,nextTreeContact=0;
 const characters=[];
 const story={chapter:"PROLOGUE",chapterName:"THE FIRST NIGHT",mission:"THE FIRST NIGHT",objective:"Take in the coast. The next stop is waiting.",marker:{x:165,z:-75},progress:0,partnerSwitch:false};
 function setState(state){gameState=state;}
+function speakLine(speaker,line){if(!line||!window.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined")return;try{window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(line);utterance.rate=1.02;utterance.pitch=speaker==="Lucia"?1.02:(speaker==="Jason"?.92:.96);utterance.volume=.82;window.speechSynthesis.speak(utterance);}catch(error){console.warn("Dialogue voice unavailable:",error);}}
+function setSceneFade(value){const overlay=$("scene-fade");if(overlay)overlay.style.opacity=value?"1":"0";}
 function say(text){$("toast").textContent=text;$("toast").classList.add("show");toastTimer=2.7;}
 function cashText(){ $("cash").textContent="$"+cash.toLocaleString("en-US"); }
 function updateMission(chapter,title,copy){story.chapter=chapter;story.chapterName=title;story.objective=copy;$("chapter-label").textContent=chapter+" · "+(chapter==="CHAPTER 1"?"JUST LIKE PARADISE":"SOUTH COAST");$("mission-name").textContent=title;$("mission-copy").textContent=copy;$("mission-progress").style.width=story.progress+"%";$("status-line").textContent=copy.toUpperCase();}
 
-function actorLookup(name){const item=characters.find(a=>a.rig.name.toLowerCase()===String(name).toLowerCase()||a.shortName.toLowerCase()===String(name).toLowerCase());return item?{root:item.rig.root,animator:item.animator,setExpression:value=>item.rig.setExpression(value)}:null;}
-function cameraPose(){const target=player.inVehicle?player.vehicle.root.position.clone().add(new THREE.Vector3(0,1.1,0)):player.rig.root.position.clone().add(new THREE.Vector3(0,1.12,0));const distance=player.inInterior?4.2:(player.inVehicle?cameraDistance+2.4:cameraDistance);const horizontal=distance*Math.cos(cameraPitch);const position=new THREE.Vector3(target.x+Math.sin(cameraYaw)*horizontal,target.y+1.45+Math.sin(cameraPitch)*distance,target.z+Math.cos(cameraYaw)*horizontal);followCamera.position.copy(position);followCamera.lookAt(target);return{position:position,quaternion:followCamera.quaternion.clone(),fov:player.inInterior?56:58};}
+function actorLookup(name){const key=String(name).toLowerCase();if(key==="story sedan"&&player)return{root:player.vehicle.root};if(key==="police cruiser"&&patrolCruiser)return{root:patrolCruiser};const item=characters.find(a=>a.rig.name.toLowerCase()===key||a.shortName.toLowerCase()===key);return item?{root:item.rig.root,animator:item.animator,setExpression:value=>item.rig.setExpression(value)}:null;}
+function cameraPose(){const target=player.inVehicle?player.vehicle.root.position.clone().add(new THREE.Vector3(0,1.05,0)):player.rig.root.position.clone().add(new THREE.Vector3(0,1.08,0));const distance=player.inInterior?7.6:(player.inVehicle?cameraDistance+2.8:cameraDistance);const horizontal=distance*Math.cos(cameraPitch);const position=new THREE.Vector3(target.x-Math.sin(cameraYaw)*horizontal,target.y+1.35+Math.sin(cameraPitch)*distance,target.z+Math.cos(cameraYaw)*horizontal);followCamera.position.copy(position);followCamera.lookAt(target);return{position:position,quaternion:followCamera.quaternion.clone(),fov:player.inInterior?58:60};}
 let followCamera;
 
-function setCinematic(active,fading=false){const frame=$("game-frame"),bars=$("cinematic-bars"),subtitle=$("cinematic-subtitle"),skip=$("skip-prompt");if(active){document.body.classList.add("cinematic-active");frame.classList.add("cinematic-active");bars.classList.add("shown");bars.style.setProperty("--cinema-amount","1");skip.classList.remove("hidden");}else if(fading){document.body.classList.add("cinematic-active");frame.classList.add("cinematic-active");skip.classList.add("hidden");}else{document.body.classList.remove("cinematic-active");frame.classList.remove("cinematic-active");bars.classList.remove("shown");skip.classList.add("hidden");subtitle.classList.add("hidden");$("cinematic-bars").style.setProperty("--cinema-amount","0");}}
+function setCinematic(active,fading=false,skippable=true){const frame=$("game-frame"),bars=$("cinematic-bars"),subtitle=$("cinematic-subtitle"),skip=$("skip-prompt");if(active){document.body.classList.add("cinematic-active");frame.classList.add("cinematic-active");bars.classList.add("shown");bars.style.setProperty("--cinema-amount","1");skip.classList.toggle("hidden",!skippable);}else if(fading){document.body.classList.add("cinematic-active");frame.classList.add("cinematic-active");skip.classList.add("hidden");}else{document.body.classList.remove("cinematic-active");frame.classList.remove("cinematic-active");bars.classList.remove("shown");skip.classList.add("hidden");subtitle.classList.add("hidden");$("cinematic-bars").style.setProperty("--cinema-amount","0");}}
 const cutsceneUI={
- setCinematic(active,fading){setCinematic(active,fading);},
+ setCinematic(active,fading,skippable){setCinematic(active,fading,skippable);},
  setCinematicProgress(value){$("cinematic-bars").style.setProperty("--cinema-amount",String(value));$("cinematic-subtitle").style.opacity=String(value);},
- setSubtitle(speaker,line){const sub=$("cinematic-subtitle");if(line){$("subtitle-speaker").textContent=speaker?String(speaker).toUpperCase():"";$("subtitle-line").textContent=line;sub.classList.remove("hidden");}else sub.classList.add("hidden");},
+ setSceneFade(value){const overlay=$("scene-fade");if(overlay)overlay.style.opacity=value?"1":"0";},
+ setSubtitle(speaker,line){const sub=$("cinematic-subtitle");if(line){$("subtitle-speaker").textContent=speaker?String(speaker).toUpperCase():"";$("subtitle-line").textContent=line;sub.classList.remove("hidden");speakLine(speaker,line);}else sub.classList.add("hidden");},
  setSkipProgress(value){$("skip-progress").style.width=(value*100)+"%";}
 };
 function setActorPosition(actor,x,z){const root=actor.root||actor.rig.root;root.position.set(x,0,z);}
