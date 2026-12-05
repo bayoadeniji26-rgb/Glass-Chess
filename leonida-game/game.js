@@ -5,8 +5,8 @@ const mini = document.querySelector("#minimap");
 const miniCtx = mini.getContext("2d");
 const $ = (id) => document.getElementById(id);
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
 renderer.setSize(canvas.clientWidth || 900, canvas.clientHeight || 506, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -83,18 +83,33 @@ function makeBuilding(x,z,w,d,h,materialIndex){
   const g=new THREE.Group();
   const body=box(w,h,d,buildingMats[materialIndex%buildingMats.length],0,h/2,0,g);
   const roof=box(w+1,0.9,d+1,mat(0x8e8b7c),0,h+0.35,0,g);
-  // Repeating windows on the street-facing sides.
-  const rows=Math.max(2,Math.floor(h/7));
+  // Batched window instances keep the city lightweight on older laptops.
+  const rows=Math.min(5,Math.max(2,Math.floor(h/12)));
+  const cols=Math.min(8,Math.max(3,Math.floor(w/13)));
+  const windows=new THREE.InstancedMesh(
+    new THREE.BoxGeometry(2.8,2.2,0.13),
+    windowGlass,
+    rows*cols*2
+  );
+  const dummy=new THREE.Object3D();
+  let windowIndex=0;
   for(let row=0;row<rows;row++){
-    const yy=3.1+row*5.4;
-    if(yy>h-2)continue;
-    for(let xx=-w/2+5;xx<w/2-3;xx+=7.5){
-      const win=box(2.8,2.3,0.16,windowGlass,xx,yy,d/2+0.09,g);
-      box(2.8,0.25,0.3,mat(0xe9dfc9),xx,yy-1.25,d/2+0.12,g);
-      box(0.16,2.4,0.22,mat(0xe6d9c3),xx,yy,d/2+0.12,g);
+    const yy=4+row*Math.max(5,(h-8)/rows);
+    for(let col=0;col<cols;col++){
+      const xx=-w/2+7+col*((w-14)/Math.max(1,cols-1));
+      dummy.position.set(xx,yy,d/2+0.09);
+      dummy.rotation.set(0,0,0);
+      dummy.updateMatrix();
+      windows.setMatrixAt(windowIndex++,dummy.matrix);
+      const zz=-d/2+7+col*((d-14)/Math.max(1,cols-1));
+      dummy.position.set(w/2+0.09,yy,zz);
+      dummy.rotation.set(0,Math.PI/2,0);
+      dummy.updateMatrix();
+      windows.setMatrixAt(windowIndex++,dummy.matrix);
     }
-    for(let zz=-d/2+5;zz<d/2-3;zz+=7.5)box(0.16,2.3,2.8,windowGlass,w/2+0.09,yy,zz,g);
   }
+  windows.count=windowIndex;
+  g.add(windows);
   // rooftop service boxes add a little skyline detail
   if(h>28){
     box(w*.25,2,d*.22,mat(0x777f7b),w*.18,h+1.6,-d*.12,g);
