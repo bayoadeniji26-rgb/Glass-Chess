@@ -57,16 +57,34 @@ function prepareCafeStart(){
  jason.rig.root.visible=false;
  if(policeOfficer)policeOfficer.rig.root.visible=false;
  characters.slice(2).forEach(item=>{if(item!==cafeHost)item.rig.root.visible=false;});
+ const streetLocals=[
+  {item:characters[2],x:cafePoi.x-13,z:cafePoi.z+17,yaw:1.2},
+  {item:characters[3],x:cafePoi.x+13,z:cafePoi.z+17,yaw:-1.2},
+  {item:characters[4],x:cafePoi.x+13,z:cafePoi.z-5,yaw:Math.PI}
+ ];
+ streetLocals.forEach(local=>{
+  if(!local.item)return;
+  local.item.rig.root.visible=true;
+  local.item.rig.root.position.set(local.x,0,local.z);
+  local.item.rig.root.rotation.y=local.yaw;
+  local.item.animator.state="idle";local.item.animator.actionTime=0;
+ });
  if(ambience&&ambience.npcs){
   ambience.npcs.forEach((npc,index)=>{
    const spots=[[-8.2,2.6],[8.2,5.2],[-7.5,-7.5]];
-   npc.rig.root.visible=index<3;
+   npc.rig.root.visible=true;
    if(index<3){
     const spot=spots[index],px=cafePoi.x+spot[0],pz=cafePoi.z+spot[1];
     npc.rig.root.position.set(px,0,pz);
     npc.rig.root.rotation.y=index===0?1.25:(index===1?-1.25:Math.PI);
     npc.route=[[px,pz],[px,pz],[px,pz]];npc.target=1;
     npc.animator.state="idle";npc.animator.actionTime=0;
+   }else{
+    const left=index===3,px=cafePoi.x+(left?-12:12),pz=cafePoi.z+17;
+    npc.rig.root.position.set(px,0,pz);
+    npc.rig.root.rotation.y=left?Math.PI/2:-Math.PI/2;
+    npc.route=left?[[cafePoi.x-12,cafePoi.z+17],[cafePoi.x-9,cafePoi.z+18],[cafePoi.x-12,cafePoi.z+17]]:[[cafePoi.x+12,cafePoi.z+17],[cafePoi.x+9,cafePoi.z+18],[cafePoi.x+12,cafePoi.z+17]];
+    npc.target=1;npc.animator.state="idle";npc.animator.actionTime=0;
    }
   });
  }
