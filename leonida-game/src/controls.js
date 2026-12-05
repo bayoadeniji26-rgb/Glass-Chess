@@ -98,8 +98,24 @@ export class PlayerController {
       return;
     }
     if (this.body.position.y < 1.08 && this.body.velocity.y < 1.0) {
-      this.body.velocity.y = 6.1;
-      this.animator.play("vault", 0.58);
+      const yaw = this.rig.root.rotation.y;
+      const forwardX = Math.sin(yaw);
+      const forwardZ = -Math.cos(yaw);
+      const targetX = this.body.position.x + forwardX * 1.35;
+      const targetZ = this.body.position.z + forwardZ * 1.35;
+      const wall = this.city.vaultables.find(item =>
+        Math.abs(targetX - item.x) < item.halfX + 0.7 &&
+        Math.abs(targetZ - item.z) < item.halfZ + 0.9
+      );
+      if (wall) {
+        this.body.velocity.x = forwardX * 4.0;
+        this.body.velocity.z = forwardZ * 4.0;
+        this.body.velocity.y = 6.5;
+        this.animator.play("vault", 0.72);
+      } else {
+        this.body.velocity.y = 5.1;
+        this.animator.play("jump", 0.52);
+      }
     }
   }
 
