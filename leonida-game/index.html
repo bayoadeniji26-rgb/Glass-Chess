@@ -1,72 +1,103 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101b25">
-<meta name="description" content="Leonida Drive — a fictional 3D open-world exploration game.">
-<title>Leonida Drive — Vice City</title>
-<link rel="stylesheet" href="./style.css">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101923"><meta name="description" content="Leonida Drive — a fictional cinematic 3D story game.">
+<title>LEONIDA DRIVE · Vice City</title><link rel="stylesheet" href="./style.css">
 </head>
 <body>
 <main id="game-shell">
-<header class="topbar">
-  <div class="brand-lockup"><div class="brand">LEONIDA<span> DRIVE</span></div><div class="location">VICE CITY · LEONIDA</div></div>
+<header class="topbar" id="hud-top">
+  <div class="brand-lockup"><div class="brand">LEONIDA<span> DRIVE</span></div><div class="location" id="district-label">VICE CITY · SOUTH COAST</div></div>
   <div class="top-stats">
     <div class="stat"><span class="stat-label">SPEED</span><strong id="speed">000</strong><small>MPH</small></div>
     <div class="stat"><span class="stat-label">CASH</span><strong id="cash">$250</strong></div>
     <div class="stat"><span class="stat-label">CHARACTER</span><strong id="character-name">JASON</strong></div>
     <div class="stat"><span class="stat-label">STATUS</span><strong id="vehicle-state">ON FOOT</strong></div>
+    <div class="wanted hidden" id="wanted-stars" aria-label="Attention level">★★★★★</div>
   </div>
 </header>
-<section class="game-frame">
-  <canvas id="game-canvas" tabindex="0" aria-label="Leonida Drive 3D game world"></canvas>
-  <section class="hud-card">
-    <div class="hud-kicker">FREE ROAM · SOUTH COAST</div><div class="hud-title">VICE CITY</div>
-    <p>Walk the district, explore the waterfront, or try the parked sedan.</p>
-    <div class="hud-tip">TAB SWITCHES · I CHARACTER STUDY</div>
+<section class="game-frame" id="game-frame">
+  <canvas id="game-canvas" tabindex="0" aria-label="Leonida Drive three-dimensional story world"></canvas>
+
+  <div id="game-ui" class="game-ui">
+    <section class="mission-card">
+      <div class="mission-kicker" id="chapter-label">PROLOGUE · SOUTH COAST</div>
+      <div class="mission-title" id="mission-name">THE FIRST NIGHT</div>
+      <p id="mission-copy">Take in the coast. The next stop is waiting.</p>
+      <div class="mission-progress"><span id="mission-progress"></span></div>
+      <div class="mission-hint" id="mission-hint">FOLLOW THE GOLD STORY MARKER</div>
+    </section>
+    <section class="gps-card">
+      <div class="gps-head"><b>VICE CITY GPS</b><span id="gps-zone">SOUTH COAST</span></div>
+      <canvas id="minimap" width="208" height="208"></canvas>
+      <div class="gps-foot"><span class="gps-dot"></span> STORY ROUTE ACTIVE</div>
+    </section>
+    <div class="interaction-prompt hidden" id="interaction-prompt"><kbd>E</kbd><span id="interaction-copy">INTERACT</span></div>
+    <div class="call-strip hidden" id="call-strip"><span class="call-avatar" id="call-avatar">L</span><span><b id="call-name">LUCIA</b><small>CALL CONNECTED</small></span><button id="end-call" type="button">END</button></div>
+    <div class="toast" id="toast" role="status">Welcome to Vice City.</div>
+  </div>
+
+  <section class="map-overlay hidden" id="map-overlay" aria-label="City map">
+    <div class="map-window">
+      <div class="map-top"><div><div class="eyebrow">LEONIDA COUNTY</div><h2>VICE CITY <span>MAP</span></h2></div><button class="close-button" id="map-close" type="button">×</button></div>
+      <div class="map-body"><canvas id="full-map" width="820" height="620"></canvas><aside class="poi-panel"><div class="poi-heading">PLACES & SERVICES</div><div id="poi-list"></div><div class="map-legend"><span><i class="legend-player"></i> YOU</span><span><i class="legend-mission"></i> STORY</span><span><i class="legend-store"></i> SERVICE</span></div></aside></div>
+      <div class="map-footer"><span>DRAG THE WORLD WITH YOUR ROUTE IN MIND</span><span><kbd>M</kbd> CLOSE MAP</span></div>
+    </div>
   </section>
-  <aside id="inspector-panel" class="inspector-panel hidden">
-    <div class="inspector-top"><div><div class="hud-kicker">CHARACTER STUDY / INSPECTOR</div><h2 id="inspector-name">Jason</h2></div><button id="study-close" class="close-button" type="button" aria-label="Close inspector">×</button></div>
-    <p id="inspector-bio"></p><div class="inspector-label">OUTFIT LAYERS</div><div id="inspector-layers" class="inspector-value"></div>
-    <div class="inspector-label">FACIAL EXPRESSION</div><div id="inspector-expression" class="inspector-value">EXPRESSION: NEUTRAL</div>
-    <button id="expression-button" class="expression-button" type="button">CYCLE EXPRESSION</button>
-    <div class="inspector-label">PROFILE</div><div id="inspector-stats" class="inspector-value stats-value"></div>
-    <div class="wireframe-note">RIG WIREFRAME ACTIVE · DRAG TO ORBIT · WHEEL TO ZOOM</div>
-  </aside>
-  <div id="inspector-hint" class="inspector-hint hidden">CHARACTER STUDY · PRESS ESC TO RETURN</div>
-  <div class="toast" id="toast">Welcome to Vice City.</div>
+
+  <section class="phone-overlay hidden" id="phone-overlay" aria-label="Smartphone">
+    <div class="phone-device">
+      <div class="phone-status"><span>VICE CITY</span><span id="phone-clock">19:42</span></div>
+      <div class="phone-title">Contacts</div>
+      <div class="phone-list" id="phone-list">
+        <button class="contact-row" data-contact="Lucia"><span class="contact-avatar avatar-lucia">L</span><span><b>Lucia Caminos</b><small>PARTNER</small></span><span class="contact-call">☎</span></button>
+        <button class="contact-row" data-contact="Cal"><span class="contact-avatar avatar-cal">C</span><span><b>Cal Hampton</b><small>FRIEND</small></span><span class="contact-arrow">›</span></button>
+        <button class="contact-row" data-contact="Brian"><span class="contact-avatar avatar-brian">B</span><span><b>Brian Heder</b><small>LOCAL CONTACT</small></span><span class="contact-arrow">›</span></button>
+      </div>
+      <div class="phone-shortcuts"><button data-app="map">MAP</button><button data-app="settings">SETTINGS</button></div>
+      <div class="phone-bottom"><span>◉</span><span>◎</span><span>⌂</span></div>
+      <button class="phone-close" id="phone-close" type="button">CLOSE PHONE</button>
+    </div>
+  </section>
+
+  <section class="store-overlay hidden" id="store-overlay" aria-label="Store">
+    <div class="store-window"><div class="store-top"><div><div class="eyebrow" id="store-type">SERVICE</div><h2 id="store-title">PALM & CO.</h2></div><button class="close-button" id="store-close" type="button">×</button></div><p id="store-description">Welcome. Take a look around.</p><div class="store-actions" id="store-actions"></div><div class="store-note">YOUR STORY PROGRESS AND CASH ARE SAVED IN THIS SESSION.</div></div>
+  </section>
+
   <div class="overlay cinematic-intro" id="start-overlay">
-    <div class="intro-topline"><div class="intro-logo">LEONIDA<span> DRIVE</span><small>AN OPEN-WORLD EXPERIENCE</small></div><div class="intro-edition">THE SUNSHINE STATE<br><b>VICE CITY · LEONIDA</b></div></div>
-    <div class="intro-sun" aria-hidden="true"></div><div class="intro-skyline skyline-back" aria-hidden="true"></div><div class="intro-skyline skyline-front" aria-hidden="true"></div>
-    <div class="intro-palm palm-one" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="intro-palm palm-two" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="intro-topline"><div class="intro-logo">LEONIDA<span> DRIVE</span><small>AN ORIGINAL STORY EXPERIENCE</small></div><div class="intro-edition">LEONIDA COUNTY<br><b>VICE CITY · SOUTH COAST</b></div></div>
+    <div class="intro-sun" aria-hidden="true"></div><div class="intro-skyline skyline-back" aria-hidden="true"></div><div class="intro-skyline skyline-front" aria-hidden="true"></div><div class="intro-palm palm-one" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="intro-palm palm-two" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="intro-copy">
-      <div class="intro-kicker" id="intro-kicker">WELCOME TO THE STATE OF LEONIDA</div><h1>VICE <em>CITY</em></h1><p class="intro-tagline">A LONG WAY FROM ORDINARY.</p><div class="intro-rule"></div>
-      <div class="intro-bottom-row">
-        <div class="intro-location"><b>01 / SOUTH COAST</b><span>PALMS, SUNLIGHT & OPEN ROADS</span></div>
-        <div class="loading-panel" id="loading-panel"><div class="loading-label"><span id="loading-status">WAKING UP THE CITY</span><b id="loading-percent">00%</b></div><div class="loading-track"><span id="loading-bar"></span></div><div class="loading-tip" id="loading-tip">Checking your graphics setup.</div></div>
-        <div class="enter-panel hidden" id="enter-panel"><button id="start-button" class="primary-button" disabled>ENTER THE CITY <span>→</span></button><div class="enter-hint">PRESS ENTER OR CLICK TO BEGIN</div><div class="graphics-mode" id="graphics-mode"></div></div>
+      <div class="intro-kicker" id="intro-kicker">A LEONIDA STORY</div><h1>VICE <em>CITY</em></h1><p class="intro-tagline">EVERY ROAD LEADS SOMEWHERE.</p>
+      <div class="intro-rule"></div>
+      <div class="intro-bottom-row"><div class="intro-location"><b>PROLOGUE / THE FIRST NIGHT</b><span>A NEW CHAPTER STARTS ON THE SOUTH COAST</span></div>
+        <div class="loading-panel" id="loading-panel"><div class="loading-label"><span id="loading-status">PREPARING THE CITY</span><b id="loading-percent">00%</b></div><div class="loading-track"><span id="loading-bar"></span></div><div class="loading-tip" id="loading-tip">Building the streets and checking your graphics.</div></div>
+        <div class="enter-panel hidden" id="enter-panel"><button id="start-button" class="primary-button" disabled>BEGIN STORY <span>→</span></button><div class="enter-hint">CLICK TO ENABLE SOUND AND START</div><div class="graphics-mode" id="graphics-mode"></div></div>
         <div class="engine-error hidden" id="engine-error"><b>THE 3D CITY COULD NOT START</b><span id="engine-error-copy">Checking graphics compatibility…</span><button id="retry-button" type="button" onclick="location.reload()">RETRY / RELOAD</button></div>
       </div>
     </div>
-    <div class="intro-copyright">LEONIDA DRIVE <span>•</span> FICTIONAL WORLD <span>•</span> 2026</div>
+    <div class="intro-copyright">LEONIDA DRIVE <span>•</span> ORIGINAL FICTION <span>•</span> 2026</div>
   </div>
-  <div class="pause-overlay hidden" id="pause-overlay"><div class="pause-card"><div class="eyebrow">VICE CITY</div><h2>PAUSED</h2><p>Your city is waiting.</p><button id="resume-button" class="primary-button">RESUME</button><button id="reset-button" class="secondary-button">RESET TO START</button></div></div>
+
+  <div class="cinematic-bars" id="cinematic-bars" aria-hidden="true"><div class="bar-top"></div><div class="bar-bottom"></div></div>
+  <div class="cinematic-subtitle hidden" id="cinematic-subtitle"><b id="subtitle-speaker"></b><span id="subtitle-line"></span></div>
+  <div class="skip-prompt hidden" id="skip-prompt"><span>HOLD</span><kbd>SPACE</kbd><span>TO SKIP</span><i><b id="skip-progress"></b></i></div>
+
+  <div class="pause-overlay hidden" id="pause-overlay"><div class="pause-card"><div class="eyebrow">VICE CITY · STORY PAUSED</div><h2>PAUSED</h2><p id="pause-chapter">Chapter 1 · Just Like Paradise</p><div class="pause-actions"><button id="resume-button" class="primary-button">RESUME STORY</button><button id="pause-map" class="secondary-button">OPEN MAP</button><button id="pause-settings" class="secondary-button">SETTINGS</button><button id="reset-button" class="secondary-button">RESTART CHAPTER</button></div></div></div>
 </section>
-<footer class="bottom-bar">
-  <div class="objective-line"><span class="live-dot"></span><span id="status-line">FREE ROAM AVAILABLE · FOLLOW THE SOUTH COAST ROAD</span></div>
-  <div class="controls"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE / DRIVE</span><span><kbd>SHIFT</kbd> SPRINT</span><span><kbd>C</kbd> CROUCH</span><span><kbd>SPACE</kbd> JUMP / SWIM</span><span><kbd>E</kbd> ENTER / EXIT</span><span><kbd>TAB</kbd> SWITCH</span><span><kbd>I</kbd> STUDY</span><span><kbd>T</kbd> SIT</span><span><kbd>ESC</kbd> PAUSE</span></div>
-  <div class="action-hints"><kbd>P</kbd> PHONE <kbd>F</kbd> PICK UP <kbd>H</kbd> WAVE <kbd>G</kbd> REPAIR</div>
+<footer class="bottom-bar" id="hud-bottom">
+  <div class="objective-line"><span class="live-dot"></span><span id="status-line">STORY MODE · FOLLOW THE GOLD MARKER</span></div>
+  <div class="controls"><span><kbd>WASD</kbd> MOVE / DRIVE</span><span><kbd>SHIFT</kbd> SPRINT</span><span><kbd>C</kbd> CROUCH</span><span><kbd>SPACE</kbd> JUMP / BRAKE</span><span><kbd>E</kbd> INTERACT</span><span><kbd>M</kbd> MAP</span><span><kbd>P</kbd> PHONE</span><span><kbd>ESC</kbd> PAUSE</span></div>
 </footer>
 </main>
 <script type="module">
-import("./src/main.js").catch(error => {
-  const panel = document.getElementById("engine-error");
-  document.getElementById("loading-panel").classList.add("hidden");
-  document.getElementById("enter-panel").classList.add("hidden");
-  panel.classList.remove("hidden");
-  document.getElementById("intro-kicker").textContent = "VICE CITY IS TEMPORARILY UNAVAILABLE";
-  document.getElementById("engine-error-copy").textContent = error && error.message ? error.message : "The game module could not load. Reload to try again.";
+import("./src/main.js").catch(error=>{
+ const panel=document.getElementById("engine-error");
+ document.getElementById("loading-panel").classList.add("hidden");
+ document.getElementById("enter-panel").classList.add("hidden");
+ panel.classList.remove("hidden");
+ document.getElementById("intro-kicker").textContent="VICE CITY IS TEMPORARILY UNAVAILABLE";
+ document.getElementById("engine-error-copy").textContent=error&&error.message?error.message:"The game module could not load. Reload to try again.";
 });
 </script>
 </body>
