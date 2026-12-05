@@ -16,9 +16,16 @@ function createInterior(THREE,scene,poi,index,physics){
   box(THREE,root,width,roomHeight,.45,wall,0,roomHeight/2,-depth/2+.225);
   box(THREE,root,.45,roomHeight,depth,wall,-width/2+.225,roomHeight/2,0);
   box(THREE,root,.45,roomHeight,depth,wall,width/2-.225,roomHeight/2,0);
+  const entranceWidth=4.5,frontWallZ=depth/2-.225,wing=(width-entranceWidth)/2;
+  box(THREE,root,wing,roomHeight,.45,wall,-(entranceWidth/2+wing/2),roomHeight/2,frontWallZ);
+  box(THREE,root,wing,roomHeight,.45,wall,entranceWidth/2+wing/2,roomHeight/2,frontWallZ);
+  box(THREE,root,entranceWidth,roomHeight-4.8,.45,wall,0,(roomHeight+4.8)/2,frontWallZ);
   physics.addStaticBox(x,roomHeight/2,z-depth/2+.225,width/2,roomHeight/2,.225);
   physics.addStaticBox(x-width/2+.225,roomHeight/2,z,.225,roomHeight/2,depth/2);
   physics.addStaticBox(x+width/2-.225,roomHeight/2,z,.225,roomHeight/2,depth/2);
+  physics.addStaticBox(x-(entranceWidth/2+wing/2),roomHeight/2,z+frontWallZ,wing/2,roomHeight/2,.225);
+  physics.addStaticBox(x+(entranceWidth/2+wing/2),roomHeight/2,z+frontWallZ,wing/2,roomHeight/2,.225);
+  physics.addStaticBox(x,roomHeight-((roomHeight-4.8)/2),z+frontWallZ,entranceWidth/2,(roomHeight-4.8)/2,.225);
   box(THREE,root,width,.22,depth,wall,0,roomHeight+.11,0);
   const lamp=new THREE.PointLight(0xffd89a,16,32);
   lamp.position.set(0,5.8,0);root.add(lamp);
