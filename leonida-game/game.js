@@ -295,12 +295,12 @@ let loadingComplete=false;
 function runIntroLoading(){
   const stages=[
     {p:12,status:"INITIALIZING VICE CITY",tip:"Every street has a story. Find your own route."},
-    {p: thirty, status:"SETTING THE SUN OVER LEONIDA",tip:"Keep an eye out for cash pickups around the city."},
+    {p:30,status:"SETTING THE SUN OVER LEONIDA",tip:"Keep an eye out for cash pickups around the city."},
     {p:58,status:"BRINGING TRAFFIC ONLINE",tip:"Ease off the throttle before tight turns."},
     {p:79,status:"CALIBRATING YOUR RIDE",tip:"The waterfront is waiting. Follow the green GPS marker."},
     {p:100,status:"CITY READY",tip:"Welcome to Vice City. Make it yours."}
   ];
-  const fixedStages=stages.map(s=>({...s,p:s.p==="thirty"?30:s.p}));
+  const fixedStages=stages;
   fixedStages.forEach((stage,index)=>{
     setTimeout(()=>{
       $("loading-bar").style.width=stage.p+"%";
