@@ -76,6 +76,72 @@ function createInterior(THREE,scene,poi,index,physics){
     fan.add(hub);
     for(let i=0;i<3;i++){const blade=box(THREE,fan,1.8,.07,.32,wood,Math.cos(i*2.094)*.95,0,Math.sin(i*2.094)*.95);blade.rotation.y=i*2.094;}
     fan.position.set(0,6.7,0);root.add(fan);root.userData.ceilingFan=fan;
+  }else if(poi.kind==="cafe"){
+    const oak=mat(THREE,0x745039,.64),oakDark=mat(THREE,0x3f2a20,.68),cream=mat(THREE,0xe6d8be,.88),espresso=mat(THREE,0x302a28,.28,.46),brass=mat(THREE,0xb88d54,.28,.66),glass=mat(THREE,0xa5c9c7,.16,.28),tile=mat(THREE,0xd9cdb8,.8);
+    const floorRug=box(THREE,root,width*.78,.025,depth*.68,tile,0,.018,1.3);
+    for(let ix=-4;ix<=4;ix++)for(let iz=-3;iz<=3;iz++)if((ix+iz)%2===0)box(THREE,root,1.3,.018,1.3,cream,ix*1.25,.035,iz*1.45);
+    box(THREE,root,10,1.05,1.55,oakDark,0,.53,-5.6);
+    box(THREE,root,10.4,.16,1.8,brass,0,1.13,-5.6);
+    box(THREE,root,9.6,.12,.18,cream,0,1.25,-6.42);
+    box(THREE,root,5.2,1.1,.08,espresso,-2.3,2.25,-6.35);
+    box(THREE,root,5,.12,.22,brass,-2.3,2.8,-6.28);
+    for(let row=0;row<2;row++)for(let col=0;col<5;col++){
+      box(THREE,root,.08,.85,.08,brass,-4.2+col*.95,3.24+row*1.05,-6.22);
+      box(THREE,root,.66,.48,.38,oak,-4.2+col*.95,3.5+row*1.05,-6.22);
+    }
+    makeSign(THREE,root,"COFFEE  ·  BREAKFAST  ·  PASTRIES",0,5.65,-depth/2+.35,"#e1bc83");
+    const machine=box(THREE,root,2.1,1.55,1.1,espresso,-3.15,2.12,-5.7);
+    box(THREE,root,1.55,.18,.72,brass,-3.15,2.98,-5.7);
+    for(let i=0;i<3;i++){
+      const group=new THREE.Group();
+      const cup=new THREE.Mesh(new THREE.CylinderGeometry(.16,.13,.28,12),cream);cup.position.y=.2;group.add(cup);
+      const handle=new THREE.Mesh(new THREE.TorusGeometry(.1,.025,6,12),cream);handle.position.set(.15,.22,0);group.add(handle);
+      group.position.set(-3.9+i*.75,1.42,-5.55);root.add(group);
+    }
+    const caseGlass=new THREE.MeshStandardMaterial({color:0xa9d0ce,roughness:.12,metalness:.12,transparent:true,opacity:.42});
+    box(THREE,root,2.4,.15,1.25,oak,-6.9,1.2,-5.65);
+    box(THREE,root,2.3,1.05,1.2,caseGlass,-6.9,1.8,-5.65);
+    for(let i=0;i<5;i++){
+      const pastry=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),mat(THREE,[0xc78a52,0x9b583f,0xe2b56f,0x8d5a49,0xd5a26a][i],.68));
+      pastry.scale.set(1.2,.56,.85);pastry.position.set(-7.7+i*.38,1.52,-5.55);root.add(pastry);
+    }
+    for(const xPos of [-7.1,-2.4,2.4,7.1]){
+      const tableTop=new THREE.Mesh(new THREE.CylinderGeometry(.92,.92,.13,24),oak);
+      tableTop.position.set(xPos,.92,1.2);root.add(tableTop);
+      const tableStem=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.76,10),brass);
+      tableStem.position.set(xPos,.47,1.2);root.add(tableStem);
+      const base=new THREE.Mesh(new THREE.CylinderGeometry(.46,.5,.12,16),oakDark);
+      base.position.set(xPos,.12,1.2);root.add(base);
+      for(const side of [-1,1]){
+        const chairX=xPos+side*1.22,chairZ=2.65;
+        box(THREE,root,.78,.16,.78,oak,chairX,.58,chairZ);
+        box(THREE,root,.78,.96,.14,oakDark,chairX,1.05,chairZ+.34);
+        for(const legSide of [-1,1])for(const legFront of [-1,1])box(THREE,root,.09,.55,.09,brass,chairX+legSide*.29,.29,chairZ+legFront*.29);
+        box(THREE,root,.12,.12,.75,brass,chairX,1.45,chairZ+.34);
+      }
+      const mug=new THREE.Mesh(new THREE.CylinderGeometry(.12,.1,.22,12),cream);
+      mug.position.set(xPos+.15,1.1,.98);root.add(mug);
+      const saucer=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.035,16),cream);
+      saucer.position.set(xPos+.15,.99,.98);root.add(saucer);
+    }
+    for(const wx of [-width*.4,width*.4]){
+      box(THREE,root,.18,4.2,.12,brass,wx,3.7,depth/2-.58);
+      box(THREE,root,.12,3.8,.12,brass,wx,3.7,depth/2-.58);
+      for(let slat=0;slat<7;slat++)box(THREE,root,2.4,.045,.12,oakDark,wx,3.3+slat*.22,depth/2-.38);
+    }
+    for(const lx of [-6,0,6]){
+      const cord=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.9,6),brass);cord.position.set(lx,6.15,-.2);root.add(cord);
+      const shade=new THREE.Mesh(new THREE.CylinderGeometry(.32,.6,.34,16),cream);shade.position.set(lx,5.67,-.2);root.add(shade);
+      const bulb=new THREE.PointLight(0xffc987,5,10);bulb.position.set(lx,5.45,-.2);root.add(bulb);
+    }
+    for(const px of [-10.2,10.2]){
+      const pot=new THREE.Mesh(new THREE.CylinderGeometry(.42,.52,.65,12),oakDark);pot.position.set(px,.34,5.6);root.add(pot);
+      const foliage=new THREE.Mesh(new THREE.SphereGeometry(.8,12,10),mat(THREE,0x39734c,.8));foliage.position.set(px,1.35,5.6);foliage.scale.set(.85,1.3,.85);root.add(foliage);
+      for(let leaf=0;leaf<5;leaf++){const sprig=new THREE.Mesh(new THREE.ConeGeometry(.22,1.3,7),mat(THREE,0x4d9258));sprig.position.set(px+Math.sin(leaf*1.25)*.4,1.9,5.6+Math.cos(leaf*1.25)*.4);sprig.rotation.z=Math.sin(leaf*1.25)*.55;root.add(sprig);}
+    }
+    const menu=makeSign(THREE,root,"TODAY  ·  ESPRESSO  ·  ICED COFFEE",6.4,4.65,-depth/2+.36,"#d8b47c");
+    for(const px of [-8.5,8.5])box(THREE,root,2.2,.14,.2,brass,px,5.15,-depth/2+.18);
+    root.userData.cafeCounter={x:0,z:-4.7};
   }else if(poi.kind==="residence"){
     const rug=mat(THREE,0x9a6857),sofa=mat(THREE,0x526b72),wood=mat(THREE,0x79583f),screen=mat(THREE,0x18232c,.25,.3);
     box(THREE,root,width*.55,.05,depth*.34,rug,0,.025,1);
@@ -96,7 +162,7 @@ function createInterior(THREE,scene,poi,index,physics){
     for(let i=0;i<4;i++)box(THREE,root,1.4,2.4,.9,mat(THREE,[0x66888a,0x9b6b59,0x8b9a74,0x7e738e][i]),-8+i*4.8,1.2,4.8);
   }
   root.position.set(x,0,z);root.visible=false;scene.add(root);
-  poi.interior={x,z,width,depth,service:{x,z:z-depth/2+6},exit:{x:poi.door.x,z:poi.door.z-4,poi},root};
+  poi.interior={x,z,width,depth,service:poi.kind==="cafe"?{x,z:z-4.7}:{x,z:z-depth/2+6},exit:{x:poi.door.x,z:poi.door.z-4,poi},root};
 }
 export function buildCity(THREE,scene,physics){const blockers=[],vaultables=[],poi=[],streetLights=[],palette=[0xd9c3a9,0xc9c9bb,0xa9c3bd,0xe0cdb1,0xc3aeb4,0xb8ccd3,0xe3bea1,0xb5a894,0x9fb3aa];const windowMats=[mat(THREE,0x4c7883,.24,.22),new THREE.MeshStandardMaterial({color:0x9cc4c3,roughness:.22,metalness:.18,emissive:0x14272a}),new THREE.MeshStandardMaterial({color:0xffce92,roughness:.26,emissive:0x70451b,emissiveIntensity:.28})];const road=mat(THREE,0x343b43,.94),roadWarm=mat(THREE,0x4b4645,.94),sidewalk=mat(THREE,0xb9b3a7),line=mat(THREE,0xe6d79f);const ground=new THREE.Mesh(new THREE.PlaneGeometry(620,620),mat(THREE,0x8c9b7d));ground.receiveShadow=true;ground.rotation.x=-Math.PI/2;ground.position.y=-.16;scene.add(ground);const streetCenters=[];for(let n=-3;n<=3;n++)streetCenters.push(n*80);for(const c of streetCenters){box(THREE,scene,620,.18,18,road,0,-.06,c);box(THREE,scene,18,.18,620,roadWarm,c,-.055,0);box(THREE,scene,620,.12,5,sidewalk,0,.02,c-12);box(THREE,scene,620,.12,5,sidewalk,0,.02,c+12);box(THREE,scene,5,.12,620,sidewalk,c-12,.02,0);box(THREE,scene,5,.12,620,sidewalk,c+12,.02,0);for(let t=-295;t<300;t+=24){box(THREE,scene,8,.03,.22,line,t,.045,c);box(THREE,scene,.22,.03,8,line,c,.045,t);}}box(THREE,scene,48,.22,620,mat(THREE,0xd8c49c),205,-.06,0);const water=new THREE.Mesh(new THREE.PlaneGeometry(190,620),new THREE.MeshStandardMaterial({color:0x287e91,roughness:.23,metalness:.16}));water.rotation.x=-Math.PI/2;water.position.set(324,-.22,0);scene.add(water);for(let z=-240;z<=240;z+=40)box(THREE,scene,170,.025,.6,new THREE.MeshBasicMaterial({color:0x8fd3d0}),315,-.16,z);for(let z=-100;z<=100;z+=45){box(THREE,scene,48,.7,8,mat(THREE,0x967451),235,.28,z);for(let x=215;x<=254;x+=13)box(THREE,scene,.65,1.3,.65,mat(THREE,0x76573b),x,.65,z+4);}let seed=931517;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};function building(x,z,w,d,h,index,name,signColor,enterable=false){
   const group=new THREE.Group(),base=mat(THREE,palette[index%palette.length]),glass=windowMats[index%windowMats.length];
@@ -166,7 +232,8 @@ export function buildCity(THREE,scene,physics){const blockers=[],vaultables=[],p
   {name:"SUNSET STYLE",kind:"boutique",x:120,z:40,colour:"#d39bdc",width:32,depth:30},
   {name:"OCEAN AUTO",kind:"garage",x:-40,z:120,colour:"#8dd6d6",width:32,depth:30},
   {name:"HOME & HARBOR",kind:"furniture",x:-120,z:-120,colour:"#e6c28b",width:32,depth:30},
-  {name:"KEY LENTO HOUSE",kind:"safehouse",x:40,z:120,colour:"#9bc7ad",width:32,depth:30}
+  {name:"KEY LENTO HOUSE",kind:"safehouse",x:40,z:120,colour:"#9bc7ad",width:32,depth:30},
+  {name:"SUNRISE CAFÉ",kind:"cafe",x:200,z:40,colour:"#d4a56e",width:32,depth:30}
 ];
 const enterables=[],residenceNames=["OCEAN VIEW RESIDENCE","PALM COURT APARTMENTS","SOUTH COAST HOMES","BAYLINE RESIDENCES","SUNSET APARTMENTS"];
 let bi=0,buildingNumber=0;
@@ -177,6 +244,26 @@ for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
     const exterior=building(cx,cz,special.width,special.depth,height,bi++,special.name,special.colour,true);
     special.x=cx;special.z=cz;special.height=height;
     special.door={x:cx,z:cz+special.depth/2+2};special.exterior=exterior;
+    if(special.kind==="cafe"){
+      const awning=mat(THREE,0x9d6555,.72),ivory=mat(THREE,0xf3dfbe,.82),wood=mat(THREE,0x604331,.74);
+      box(THREE,exterior,13,.32,3.2,wood,0,5.3,17.2);
+      for(let stripe=0;stripe<7;stripe++)box(THREE,exterior,1.8,.18,3.25,stripe%2?ivory:awning,-5.4+stripe*1.8,5.5,17.2);
+      for(const side of [-1,1]){
+        box(THREE,exterior,.28,5,.28,wood,side*7.2,2.5,17.2);
+        const planter=box(THREE,exterior,2.7,.55,.95,wood,side*8.2,.35,19.1);
+        for(let leaf=0;leaf<5;leaf++){
+          const frond=new THREE.Mesh(new THREE.ConeGeometry(.2,1.35,7),mat(THREE,0x39764b));
+          frond.position.set(side*8.2+(leaf-2)*.42,.95,19.1);frond.rotation.z=(leaf-2)*.22;exterior.add(frond);
+        }
+        const table=new THREE.Mesh(new THREE.CylinderGeometry(.85,.85,.12,20),wood);table.position.set(side*5.4,.8,20.5);exterior.add(table);
+        const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(.1,.13,.72,10),mat(THREE,0x9c8059));pedestal.position.set(side*5.4,.38,20.5);exterior.add(pedestal);
+        for(const sideChair of [-1,1]){
+          box(THREE,exterior,.68,.14,.68,ivory,side*5.4+sideChair*1.05,.58,20.5);
+          box(THREE,exterior,.68,.9,.12,wood,side*5.4+sideChair*1.05,.98,20.82);
+        }
+      }
+      makeSign(THREE,exterior,"SUNRISE CAFE",0,6.7,15.4,"#f2d19a");
+    }
     poi.push(special);enterables.push(special);
   }else{
     const count=random()>.46?2:1;
