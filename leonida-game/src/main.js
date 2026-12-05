@@ -283,7 +283,7 @@ function showConversationLine(){
  const listener=isPlayerSpeaking?npc:characters[activeCharacter];
  if(speaker.animator)speaker.animator.play("talk",Math.max(2.8,current.line.length/13));
  if(speaker.rig&&speaker.rig.setExpression)speaker.rig.setExpression(isPlayerSpeaking?"focused":"curious");
- if(listener.animator)listener.animator.locomotion("idle");
+ if(listener.animator)listener.animator.play("idle",.05);
  if(listener.rig&&listener.rig.setExpression)listener.rig.setExpression("curious");
 }
 function startNpcConversation(person){
