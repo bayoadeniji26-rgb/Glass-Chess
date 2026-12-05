@@ -21,9 +21,9 @@ leonida-game/
 
 - Third-person follow camera; drag to orbit and use the mouse wheel to zoom.
 - Original articulated placeholder rigs for Jason and Lucia; press Tab to switch.
-- Walk, sprint, crouch, jump/vault, and shallow-water swimming.
+- Walk, sprint, crouch, jump, vault over marked low walls, and swim near the coast.
 - Press E near the parked sedan to enter or exit; WASD drives.
-- Character Study Mode: press I to pause, orbit the selected character, and inspect rig wireframe, outfit layers, profile and stats.
+- Character Study Mode: press I to pause, orbit the selected character, cycle facial expressions, and inspect rig wireframe, outfit layers, profile and stats.
 - Procedural actions: phone check (P), pickup (F), wave (H), and repair gesture (G).
 
 ## Graphics compatibility
@@ -47,6 +47,7 @@ If the page reports that no WebGL context can be created, the browser or graphic
 | F | Pickup animation |
 | H | Wave animation |
 | G | Repair gesture |
+| T | Sit pose |
 | Escape | Pause / resume |
 | Mouse drag | Orbit camera |
 | Mouse wheel | Zoom camera |
