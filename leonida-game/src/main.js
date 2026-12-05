@@ -23,7 +23,7 @@ function speakLine(speaker,line){if(!speaker||!line||!window.speechSynthesis||ty
 function setSceneFade(value){const overlay=$("scene-fade");if(overlay)overlay.style.opacity=value?"1":"0";}
 function say(text){$("toast").textContent=text;$("toast").classList.add("show");toastTimer=2.7;}
 function cashText(){ $("cash").textContent="$"+cash.toLocaleString("en-US"); }
-function updateMission(chapter,title,copy){story.chapter=chapter;story.chapterName=title;story.objective=copy;$("chapter-label").textContent=chapter+" · "+(chapter==="CHAPTER 1"?"JUST LIKE PARADISE":"SOUTH COAST");$("mission-name").textContent=title;$("mission-copy").textContent=copy;$("mission-progress").style.width=story.progress+"%";$("status-line").textContent=copy.toUpperCase();}
+function updateMission(chapter,title,copy){story.chapter=chapter;story.chapterName=title;story.objective=copy;$("chapter-label").textContent=chapter+" · "+String(title).toUpperCase();$("mission-name").textContent=title;$("mission-copy").textContent=copy;$("mission-progress").style.width=story.progress+"%";$("status-line").textContent=copy.toUpperCase();}
 
 function actorLookup(name){const key=String(name).toLowerCase();if(key==="story sedan"&&player)return{root:player.vehicle.root};if(key==="police cruiser"&&patrolCruiser)return{root:patrolCruiser};const item=characters.find(a=>a.rig.name.toLowerCase()===key||a.shortName.toLowerCase()===key);return item?{root:item.rig.root,animator:item.animator,setExpression:value=>item.rig.setExpression(value)}:null;}
 function cameraPose(){const target=player.inVehicle?player.vehicle.root.position.clone().add(new THREE.Vector3(0,1.05,0)):player.rig.root.position.clone().add(new THREE.Vector3(0,1.08,0));const distance=player.inInterior?5.5:(player.inVehicle?cameraDistance+2.8:cameraDistance);const horizontal=distance*Math.cos(cameraPitch);const position=new THREE.Vector3(target.x-Math.sin(cameraYaw)*horizontal,target.y+1.35+Math.sin(cameraPitch)*distance,target.z+Math.cos(cameraYaw)*horizontal);followCamera.position.copy(position);followCamera.lookAt(target);return{position:position,quaternion:followCamera.quaternion.clone(),fov:player.inInterior?58:60};}
@@ -93,7 +93,8 @@ function prepareCafeStart(){
  markerCutscenePlayed=true;
  if(storyMarker)storyMarker.visible=false;
  if(routeMarker)routeMarker.visible=false;
- activeWaypoint=null;
+ activeWaypoint={x:cafePoi.door.x,z:cafePoi.door.z,name:"SUNRISE CAFÉ"};
+ if(routeMarker){routeMarker.position.set(activeWaypoint.x,0,activeWaypoint.z);routeMarker.visible=true;}
 }
 function cafeFollowupCutscene(){
  const cafe=cafePoi,host=cafeHost&&cafeHost.rig.root,lucia=player.rig.root;
@@ -107,6 +108,7 @@ function cafeFollowupCutscene(){
   updateMission("CHAPTER 1","A FRESH START","Talk to the café host at the counter.");
   story.objective="Talk to the café host at the counter.";
   story.progress=0;
+  $("mission-hint").textContent="WASD TO MOVE · E TO TALK · P TO CALL";
   say("You are playing as Lucia. Explore Sunrise Café.");
  }});
 }
@@ -214,7 +216,7 @@ function updatePoliceLights(dt){
 }
 
 
-function setupPhone(){const callLines={Jason:"I made it out of town. I will explain more when we speak in person.",Cal:"I heard about the stop this morning. Hope you are doing all right.",Brian:"The coast is quiet today. Take the time you need."};document.querySelectorAll(".contact-row").forEach(row=>row.addEventListener("click",()=>{callContact=row.dataset.contact;$("call-avatar").textContent=callContact[0];$("call-name").textContent=callContact.toUpperCase();$("call-strip").classList.remove("hidden");$("phone-overlay").classList.add("hidden");setState("PLAYING");audio.playTone(660,.18);say("Calling "+callContact+".");const line=callLines[callContact];if(line)window.setTimeout(()=>{if(callContact===row.dataset.contact)speakLine(callContact,line);},240);}));$("end-call").addEventListener("click",()=>{if(window.speechSynthesis)window.speechSynthesis.cancel();$("call-strip").classList.add("hidden");callContact=null;say("Call ended.");});document.querySelectorAll(".phone-shortcuts button").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.app==="map"){closePhone();openMap();}else say("Phone settings are being prepared for a later story update.");}));}
+function setupPhone(){const callLines={Jason:"I made it out of town. I will explain more when we speak in person.",Cal:"I heard about the stop this morning. Hope you are doing all right.",Brian:"The coast is quiet today. Take the time you need."};document.querySelectorAll(".contact-row").forEach(row=>row.addEventListener("click",()=>{callContact=row.dataset.contact;$("call-avatar").textContent=callContact[0];$("call-name").textContent=callContact.toUpperCase();$("call-strip").classList.remove("hidden");$("phone-overlay").classList.add("hidden");setState("PLAYING");audio.playTone(660,.18);say("Calling "+callContact+".");const line=callLines[callContact];if(line)window.setTimeout(()=>{if(callContact===row.dataset.contact){speakLine(callContact,line);if(callContact==="Jason"){story.progress=100;updateMission("CHAPTER 1","A CALL HOME","Step outside Sunrise Café when you are ready.");$("mission-hint").textContent="E TO EXIT · M TO MAP";}}},240);}));$("end-call").addEventListener("click",()=>{if(window.speechSynthesis)window.speechSynthesis.cancel();$("call-strip").classList.add("hidden");callContact=null;say("Call ended.");});document.querySelectorAll(".phone-shortcuts button").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.app==="map"){closePhone();openMap();}else say("Phone settings are being prepared for a later story update.");}));}
 function openMap(){if(gameState!=="PLAYING"&&gameState!=="PAUSED")return;overlayReturnState="PLAYING";setState("MAP");$("map-overlay").classList.remove("hidden");renderMap();audio.playTone(520,.1);}
 function closeMap(){ $("map-overlay").classList.add("hidden");setState(overlayReturnState==="PAUSED"?"PAUSED":"PLAYING");canvas.focus();}
 function renderMap(){const target=activeWaypoint||story.marker;drawCityMap($("full-map"),city,player,target,!!player.inInterior);drawCityMap($("minimap"),city,player,target,!!player.inInterior);}
