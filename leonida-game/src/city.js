@@ -122,6 +122,17 @@ export function buildCity(THREE, scene, physics) {
     blockers.push({ x: x, z: z, halfX: width / 2 + 1.1, halfZ: depth / 2 + 1.1 });
   }
 
+  const vaultables = [];
+  function lowWall(x, z, width, depth) {
+    addBox(THREE, scene, width, 0.82, depth, material(THREE, 0x998b79), x, 0.41, z);
+    physics.addStaticBox(x, 0.41, z, width / 2, 0.41, depth / 2);
+    blockers.push({ x: x, z: z, halfX: width / 2, halfZ: depth / 2 });
+    vaultables.push({ x: x, z: z, halfX: width / 2, halfZ: depth / 2 });
+  }
+  lowWall(17, 15, 4.2, 0.55);
+  lowWall(-17, -15, 4.2, 0.55);
+  lowWall(39, 12, 3.6, 0.55);
+
   const positions = [-54, -30, 30, 54];
   for (const x of positions) {
     for (const z of positions) {
@@ -154,6 +165,7 @@ export function buildCity(THREE, scene, physics) {
 
   return {
     blockers: blockers,
+    vaultables: vaultables,
     waterStartX: 58,
     spawn: { x: -2, z: 4 }
   };
