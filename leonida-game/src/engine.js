@@ -51,6 +51,11 @@ export async function createEngine(canvas) {
   }
 
   const THREE = await importThree(version);
+  if (!THREE || !THREE.WebGLRenderer || !THREE.Scene || !THREE.Vector3) {
+    throw new Error("Three.js loaded, but its renderer module is incomplete. Reload the game and check the browser console.");
+  }
+  // Publish the module namespace for any shared runtime helpers that expect the THREE name.
+  globalThis.THREE = THREE;
   let renderer;
 
   try {
