@@ -39,14 +39,35 @@
 
       <div class="toast" id="toast">Jason's sedan is ready.</div>
 
-      <div class="overlay" id="start-overlay">
-        <div class="menu-card">
-          <div class="eyebrow">WELCOME TO THE STATE OF LEONIDA</div>
-          <h1>YOUR CITY.<br><em>YOUR DRIVE.</em></h1>
-          <p>A free-roam driving experience. Cruise the streets, explore the waterfront, collect cash, and complete jobs around Vice City.</p>
-          <button id="start-button" class="primary-button">START GAME <span>→</span></button>
-          <div class="menu-foot">WASD / ARROWS TO DRIVE · SPACE TO BRAKE</div>
+      <div class="overlay cinematic-intro" id="start-overlay">
+        <div class="intro-topline">
+          <div class="intro-logo">LEONIDA<span> DRIVE</span><small>AN OPEN-WORLD EXPERIENCE</small></div>
+          <div class="intro-edition">THE SUNSHINE STATE<br><b>VICE CITY · LEONIDA</b></div>
         </div>
+        <div class="intro-sun" aria-hidden="true"></div>
+        <div class="intro-skyline skyline-back" aria-hidden="true"></div>
+        <div class="intro-skyline skyline-front" aria-hidden="true"></div>
+        <div class="intro-palm palm-one" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="intro-palm palm-two" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="intro-copy">
+          <div class="intro-kicker" id="intro-kicker">WELCOME TO THE STATE OF LEONIDA</div>
+          <h1>VICE <em>CITY</em></h1>
+          <p class="intro-tagline">A LONG WAY FROM ORDINARY.</p>
+          <div class="intro-rule"></div>
+          <div class="intro-bottom-row">
+            <div class="intro-location"><b>01 / SOUTH COAST</b><span>PALMS, PRESSURE & OPEN ROADS</span></div>
+            <div class="loading-panel" id="loading-panel">
+              <div class="loading-label"><span id="loading-status">WAKING UP THE CITY</span><b id="loading-percent">00%</b></div>
+              <div class="loading-track"><span id="loading-bar"></span></div>
+              <div class="loading-tip" id="loading-tip">The city is better explored with the roof down.</div>
+            </div>
+            <div class="enter-panel hidden" id="enter-panel">
+              <button id="start-button" class="primary-button" disabled>ENTER THE CITY <span>→</span></button>
+              <div class="enter-hint">PRESS ENTER OR CLICK TO BEGIN</div>
+            </div>
+          </div>
+        </div>
+        <div class="intro-copyright">LEONIDA DRIVE <span>•</span> FICTIONAL WORLD <span>•</span> 2026</div>
       </div>
 
       <div class="pause-overlay hidden" id="pause-overlay">
