@@ -172,6 +172,7 @@ function makePatrolCruiser(){
  const chrome=new THREE.MeshStandardMaterial({color:0xbfc9c9,roughness:.24,metalness:.7});
  const red=new THREE.MeshBasicMaterial({color:0xff364b});
  const blue=new THREE.MeshBasicMaterial({color:0x388cff});
+ const wheels=[];
  const part=(geometry,material,x,y,z)=>{const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);root.add(mesh);mesh.castShadow=true;mesh.receiveShadow=true;return mesh;};
  part(new THREE.BoxGeometry(2.12,.72,4.8),white,0,.72,0);
  part(new THREE.BoxGeometry(1.9,.14,1.2),white,0,1.08,-1.75);
@@ -190,7 +191,7 @@ function makePatrolCruiser(){
   part(new THREE.BoxGeometry(.34,.2,.08),red,side*.68,.9,2.46);
   part(new THREE.BoxGeometry(.16,.18,.42),dark,side*1.05,1.2,-.56);
   for(const z of [-1.5,1.55]){
-   const tire=part(new THREE.CylinderGeometry(.4,.4,.28,18),dark,side*1.1,.46,z);tire.rotation.z=Math.PI/2;
+   const tire=part(new THREE.CylinderGeometry(.4,.4,.28,18),dark,side*1.1,.46,z);tire.rotation.z=Math.PI/2;wheels.push(tire);
    const hub=part(new THREE.CylinderGeometry(.2,.2,.3,14),chrome,side*1.11,.46,z);hub.rotation.z=Math.PI/2;
   }
  }
@@ -201,7 +202,7 @@ function makePatrolCruiser(){
  const blueLight=new THREE.PointLight(0x367dff,0,15);blueLight.position.set(.45,2.05,-.12);root.add(blueLight);
  part(new THREE.BoxGeometry(2.1,.06,1.1),dark,0,.96,-.42);
  const sideStripe=part(new THREE.BoxGeometry(.035,.24,2.75),new THREE.MeshBasicMaterial({color:0x254d70}),1.071,.91,.25);sideStripe.rotation.y=0;
- root.userData.redLight=redLight;root.userData.blueLight=blueLight;root.userData.redBar=redBar;root.userData.blueBar=blueBar;root.userData.lightClock=0;
+ root.userData.redLight=redLight;root.userData.blueLight=blueLight;root.userData.redBar=redBar;root.userData.blueBar=blueBar;root.userData.wheels=wheels;root.userData.lightClock=0;
  scene.add(root);return root;
 }
 function updatePoliceLights(dt){
@@ -209,6 +210,10 @@ function updatePoliceLights(dt){
  if(director&&director.config&&director.config.id==="roadside-stop"&&director.elapsed>16.2&&characters[0])characters[0].rig.root.visible=false;
  if(director&&director.config&&director.config.id==="sunrise-cafe"&&patrolCruiser.visible)patrolCruiser.visible=false;
  const data=patrolCruiser.userData;data.lightClock=(data.lightClock||0)+dt;
+ const elapsedRoad=director&&director.config&&director.config.id==="roadside-stop"?director.elapsed:0;
+ const cruiserSpeed=elapsedRoad<7.2?2.4:(elapsedRoad>15?4.2:0);
+ if(data.wheels&&cruiserSpeed)for(const wheel of data.wheels)wheel.rotation.x+=dt*cruiserSpeed*1.9;
+ if(elapsedRoad>15.7&&player&&player.vehicle&&player.vehicle.wheels)for(const wheel of player.vehicle.wheels)wheel.rotation.x+=dt*5.3;
  const redPhase=Math.sin(data.lightClock*13)>0;
  data.redLight.intensity=redPhase?2.8:.08;data.blueLight.intensity=redPhase?.08:2.8;
  data.redBar.material.color.setHex(redPhase?0xff364b:0x51202b);
