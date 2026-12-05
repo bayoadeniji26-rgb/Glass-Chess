@@ -205,54 +205,133 @@ function closeMap(){ $("map-overlay").classList.add("hidden");setState(overlayRe
 function renderMap(){const target=activeWaypoint||story.marker;drawCityMap($("full-map"),city,player,target,!!player.inInterior);drawCityMap($("minimap"),city,player,target,!!player.inInterior);}
 function openPhone(){if(gameState!=="PLAYING"&&gameState!=="PAUSED")return;overlayReturnState=gameState==="PAUSED"?"PAUSED":"PLAYING";setState("PHONE");$("phone-overlay").classList.remove("hidden");audio.playTone(520,.1);}
 function closePhone(){$("phone-overlay").classList.add("hidden");setState(overlayReturnState==="PAUSED"?"PAUSED":"PLAYING");canvas.focus();}
-function openStore(poi){currentPoi=poi;setState("STORE");$("store-type").textContent=poi.kind.toUpperCase()+" · SERVICE";$("store-title").textContent=poi.name;$("store-description").textContent=poi.kind==="salon"?"Choose a fresh style and make the city your own.":poi.kind==="garage"?"Give your sedan a little care before the next drive.":poi.kind==="bank"?"Your current wallet balance is shown below.":poi.kind==="safehouse"?"This is your Key Lento safehouse. More furnishing options unlock with the story.":"Browse local styles and home goods.";const actions=$("store-actions");actions.innerHTML="";const entries=poi.kind==="salon"?[["Browse hair styles","hair"],["Close shop","close"]]:poi.kind==="boutique"?[["Preview clothing","clothes"],["Close shop","close"]]:poi.kind==="garage"?[["Clean the sedan","clean"],["Change car color","paint"],["Close shop","close"]]:poi.kind==="bank"?[["Check account balance","balance"],["Close bank","close"]]:poi.kind==="safehouse"?[["Change sofa finish","home"],["Rearrange coffee table","furniture"],["Close house","close"]]:[["Browse home items","furniture"],["Close shop","close"]];entries.forEach(([label,action])=>{const button=document.createElement("button");button.type="button";button.className="store-action";button.textContent=label;button.dataset.action=action;actions.appendChild(button);});actions.querySelectorAll("button").forEach(button=>button.addEventListener("click",()=>storeAction(button.dataset.action)));$("store-overlay").classList.remove("hidden");}
-function storeAction(action){if(action==="close"){closeStore();return;}if(action==="balance"){say("Available cash: $"+cash.toLocaleString("en-US")+".");audio.playTone(620,.12);return;}if(action==="clean"){player.vehicle.paint.roughness=.2;player.vehicle.paint.metalness=.42;say("The sedan is cleaned and polished.");audio.playTone(740,.14);return;}if(action==="paint"){const colors=[0x9d4f43,0x357d86,0xe1b04f,0x303d68,0xe4e1d7];player.vehicle.paint.color.setHex(colors[(Math.floor(elapsed/2)+1)%colors.length]);say("New paint finish selected.");audio.playTone(620,.14);return;}if(action==="hair"){const rig=player.rig,choices=rig.hairChoices||["short","swept"],index=choices.indexOf(rig.hairStyle),next=choices[(index+1)%choices.length],price=65;if(cash<price){say("You need $65 for a haircut.");return;}cash-=price;rig.changeHairStyle(next);cashText();say("New hairstyle: "+next+".");audio.playTone(820,.12);return;}if(action==="clothes"){const price=90;if(cash<price){say("You need $90 for a new outfit.");return;}cash-=price;const shirts=[0x557a7c,0x9d6559,0x477b9e,0xb18d55,0x566b55],trousers=[0x343c49,0x273847,0x40434c,0x5b4e46];player.rig.materials[1].color.setHex(shirts[Math.floor(elapsed/2)%shirts.length]);player.rig.materials[2].color.setHex(trousers[Math.floor(elapsed/3)%trousers.length]);cashText();say("Outfit updated.");audio.playTone(760,.12);return;}if(action==="home"||action==="furniture"){const house=city.poi.find(item=>item.kind==="safehouse"),root=house&&house.interior&&house.interior.root;if(!root||!root.userData.safehouseSofa){say("The safehouse furniture is not ready yet.");return;}const price=action==="home"?45:35;if(cash<price){say("Not enough cash for that home update.");return;}cash-=price;if(action==="home"){const colors=[0x456d70,0x7d5860,0x52667f,0x8b7754];const sofa=root.userData.safehouseSofa;sofa.material.color.setHex(colors[Math.floor(elapsed/2)%colors.length]);}else{const table=root.userData.safehouseTable;table.position.x=table.position.x>1?-.2:2.2;}cashText();say(action==="home"?"Safehouse sofa updated.":"Coffee table rearranged.");audio.playTone(690,.12);return;}}
+function openStore(poi){currentPoi=poi;setState("STORE");$("store-type").textContent=poi.kind.toUpperCase()+" · SERVICE";$("store-title").textContent=poi.name;$("store-description").textContent=poi.kind==="salon"?"Choose a fresh style and make the city your own.":poi.kind==="garage"?"Give your sedan a little care before the next drive.":poi.kind==="bank"?"Your current wallet balance is shown below.":poi.kind==="safehouse"?"This is your Key Lento safehouse. More furnishing options unlock with the story.":poi.kind==="cafe"?"Fresh coffee, pastries, and a quiet place to take a breath.":"Browse local styles and home goods.";const actions=$("store-actions");actions.innerHTML="";const entries=poi.kind==="salon"?[["Browse hair styles","hair"],["Close shop","close"]]:poi.kind==="boutique"?[["Preview clothing","clothes"],["Close shop","close"]]:poi.kind==="garage"?[["Clean the sedan","clean"],["Change car color","paint"],["Close shop","close"]]:poi.kind==="bank"?[["Check account balance","balance"],["Close bank","close"]]:poi.kind==="safehouse"?[["Change sofa finish","home"],["Rearrange coffee table","furniture"],["Close house","close"]]:poi.kind==="cafe"?[["Order a house coffee","coffee"],["Order a pastry","pastry"],["Close café","close"]]:[["Browse home items","furniture"],["Close shop","close"]];entries.forEach(([label,action])=>{const button=document.createElement("button");button.type="button";button.className="store-action";button.textContent=label;button.dataset.action=action;actions.appendChild(button);});actions.querySelectorAll("button").forEach(button=>button.addEventListener("click",()=>storeAction(button.dataset.action)));$("store-overlay").classList.remove("hidden");}
+function storeAction(action){if(action==="close"){closeStore();return;}if(action==="balance"){say("Available cash: $"+cash.toLocaleString("en-US")+".");audio.playTone(620,.12);return;}if(action==="coffee"){say("A fresh house coffee is ready at the counter.");audio.playTone(740,.18);return;}if(action==="pastry"){say("A warm pastry is added to your café order.");audio.playTone(680,.14);return;}if(action==="clean"){player.vehicle.paint.roughness=.2;player.vehicle.paint.metalness=.42;say("The sedan is cleaned and polished.");audio.playTone(740,.14);return;}if(action==="paint"){const colors=[0x9d4f43,0x357d86,0xe1b04f,0x303d68,0xe4e1d7];player.vehicle.paint.color.setHex(colors[(Math.floor(elapsed/2)+1)%colors.length]);say("New paint finish selected.");audio.playTone(620,.14);return;}if(action==="hair"){const rig=player.rig,choices=rig.hairChoices||["short","swept"],index=choices.indexOf(rig.hairStyle),next=choices[(index+1)%choices.length],price=65;if(cash<price){say("You need $65 for a haircut.");return;}cash-=price;rig.changeHairStyle(next);cashText();say("New hairstyle: "+next+".");audio.playTone(820,.12);return;}if(action==="clothes"){const price=90;if(cash<price){say("You need $90 for a new outfit.");return;}cash-=price;const shirts=[0x557a7c,0x9d6559,0x477b9e,0xb18d55,0x566b55],trousers=[0x343c49,0x273847,0x40434c,0x5b4e46];player.rig.materials[1].color.setHex(shirts[Math.floor(elapsed/2)%shirts.length]);player.rig.materials[2].color.setHex(trousers[Math.floor(elapsed/3)%trousers.length]);cashText();say("Outfit updated.");audio.playTone(760,.12);return;}if(action==="home"||action==="furniture"){const house=city.poi.find(item=>item.kind==="safehouse"),root=house&&house.interior&&house.interior.root;if(!root||!root.userData.safehouseSofa){say("The safehouse furniture is not ready yet.");return;}const price=action==="home"?45:35;if(cash<price){say("Not enough cash for that home update.");return;}cash-=price;if(action==="home"){const colors=[0x456d70,0x7d5860,0x52667f,0x8b7754];const sofa=root.userData.safehouseSofa;sofa.material.color.setHex(colors[Math.floor(elapsed/2)%colors.length]);}else{const table=root.userData.safehouseTable;table.position.x=table.position.x>1?-.2:2.2;}cashText();say(action==="home"?"Safehouse sofa updated.":"Coffee table rearranged.");audio.playTone(690,.12);return;}}
 function closeStore(){ $("store-overlay").classList.add("hidden");setState("PLAYING");canvas.focus();}
+function findNearbyPerson(maxDistance=5.2){
+ if(!player)return null;
+ const origin=player.rig.root.position;
+ const candidates=characters.slice(2).filter(item=>item&&item.rig&&item.rig.root.visible);
+ if(ambience&&Array.isArray(ambience.npcs))candidates.push(...ambience.npcs.filter(item=>item&&item.rig&&item.rig.root.visible));
+ let nearest=null,nearestDistance=maxDistance;
+ for(const person of candidates){
+  const root=person.rig.root;
+  const distance=Math.hypot(origin.x-root.position.x,origin.z-root.position.z);
+  if(distance<nearestDistance){nearest=person;nearestDistance=distance;}
+ }
+ return nearest?{person:nearest,distance:nearestDistance}:null;
+}
+function conversationName(person){
+ return person.shortName||person.rig.name.replace(/\s+/g," ").split(" ")[0];
+}
+function conversationLines(person){
+ const name=conversationName(person);
+ if(person===cafeHost)return[
+  {speaker:"Cafe Host",line:"Your coffee is ready. Take your time."},
+  {speaker:"Lucia",line:"Thanks. It's been a long morning."},
+  {speaker:"Cafe Host",line:"Then let this be the quiet part of it."}
+ ];
+ if(name==="Cal")return[
+  {speaker:"Cal",line:"Morning. The coast is waking up early today."},
+  {speaker:"Lucia",line:"Seems that way. Anything happening around town?"},
+  {speaker:"Cal",line:"A new café opened up by the south road. People keep talking about it."}
+ ];
+ if(name==="Raul")return[
+  {speaker:"Raul",line:"You look like you're getting to know the neighborhood."},
+  {speaker:"Lucia",line:"I'm still figuring it out."},
+  {speaker:"Raul",line:"Take it slowly. This city has plenty of stories."}
+ ];
+ if(name==="Brian")return[
+  {speaker:"Brian",line:"Nice morning for a walk, isn't it?"},
+  {speaker:"Lucia",line:"A little fresh air might help."},
+  {speaker:"Brian",line:"The boardwalk is a good place to clear your head."}
+ ];
+ return[
+  {speaker:name,line:"Hey there. Haven't seen you around this part of town."},
+  {speaker:"Lucia",line:"I'm just getting settled."},
+  {speaker:name,line:"Welcome to the coast. People are friendlier than the traffic."}
+ ];
+}
+function showConversationLine(){
+ if(!activeConversation)return;
+ const current=activeConversation.lines[activeConversation.index];
+ $("dialogue-name").textContent=current.speaker.toUpperCase();
+ $("dialogue-line").textContent=current.line;
+ $("dialogue-hint").textContent=activeConversation.index===activeConversation.lines.length-1?"PRESS E TO FINISH":"PRESS E TO CONTINUE";
+ $("dialogue-panel").classList.remove("hidden");
+ speakLine(current.speaker,current.line);
+ const active=activeConversation.person;
+ if(active.animator)active.animator.play("talk",2.2);
+ if(active.rig&&active.rig.setExpression)active.rig.setExpression("curious");
+}
+function startNpcConversation(person){
+ if(!person)return;
+ const root=person.rig.root;
+ const target=player.rig.root.position;
+ root.rotation.y=Math.atan2(-(target.x-root.position.x),-(target.z-root.position.z));
+ activeConversation={person,lines:conversationLines(person),index:0};
+ clearKeys();setState("DIALOGUE");showConversationLine();
+}
+function advanceConversation(){
+ if(!activeConversation)return;
+ activeConversation.index++;
+ if(activeConversation.index>=activeConversation.lines.length){finishConversation();return;}
+ showConversationLine();
+}
+function finishConversation(){
+ if(window.speechSynthesis)window.speechSynthesis.cancel();
+ $("dialogue-panel").classList.add("hidden");
+ activeConversation=null;setState("PLAYING");canvas.focus();
+}
 function updateInteractionPrompt(){
-  if(!player||gameState!=="PLAYING"){$("interaction-prompt").classList.add("hidden");return;}
-  let label="",near=false;
-  const position=player.body.position;
-  if(player.inInterior){
-    const current=player.inInterior,service=current.interior.service;
-    const serviceDistance=service?Math.hypot(position.x-service.x,position.z-service.z):Infinity;
-    const exitTargetZ=current.door.z-4;
-    const exitDistance=Math.hypot(position.x-current.door.x,position.z-exitTargetZ);
-    if(current.kind!=="residence"&&serviceDistance<5.5){label="USE "+current.name;near=true;}
-    else if(exitDistance<8){label="EXIT "+current.name;near=true;}
-  }else if(player.inVehicle){label="EXIT SEDAN";near=true;}
-  else{
-    let nearest=null,nearestDist=999;
-    for(const poi of (city.enterables||city.poi)){
-      const d=Math.hypot(position.x-poi.door.x,position.z-poi.door.z);
-      if(d<nearestDist){nearestDist=d;nearest=poi;}
-    }
-    if(nearest&&nearestDist<10){label="ENTER "+nearest.name;near=true;}
-    else if(Math.hypot(position.x-player.vehicle.root.position.x,position.z-player.vehicle.root.position.z)<7.2){label="GET IN SEDAN";near=true;}
+ if(!player||gameState!=="PLAYING"){$("interaction-prompt").classList.add("hidden");return;}
+ let label="",near=false;
+ const position=player.body.position;
+ const nearby=findNearbyPerson(player.inInterior?5.4:4.8);
+ if(nearby){label="TALK TO "+conversationName(nearby.person).toUpperCase();near=true;}
+ else if(player.inInterior){
+  const current=player.inInterior,service=current.interior.service;
+  const serviceDistance=service?Math.hypot(position.x-service.x,position.z-service.z):Infinity;
+  const exitTargetZ=current.door.z-4;
+  const exitDistance=Math.hypot(position.x-current.door.x,position.z-exitTargetZ);
+  if(current.kind!=="residence"&&serviceDistance<5.5){label=current.kind==="cafe"?"ORDER AT COUNTER":"USE "+current.name;near=true;}
+  else if(exitDistance<8){label="EXIT "+current.name;near=true;}
+ }else if(player.inVehicle){label="EXIT SEDAN";near=true;}
+ else{
+  let nearest=null,nearestDist=999;
+  for(const poi of (city.enterables||city.poi)){
+   const distance=Math.hypot(position.x-poi.door.x,position.z-poi.door.z);
+   if(distance<nearestDist){nearestDist=distance;nearest=poi;}
   }
-  $("interaction-copy").textContent=label;
-  $("interaction-prompt").classList.toggle("hidden",!near);
+  if(nearest&&nearestDist<10){label="ENTER "+nearest.name;near=true;}
+  else if(Math.hypot(position.x-player.vehicle.root.position.x,position.z-player.vehicle.root.position.z)<7.2){label="GET IN SEDAN";near=true;}
+ }
+ $("interaction-copy").textContent=label;
+ $("interaction-prompt").classList.toggle("hidden",!near);
 }
 function interact(){
-  if(player.inVehicle){player.interactVehicle();return;}
-  if(player.inInterior){
-    const current=player.inInterior,position=player.body.position,service=current.interior.service;
-    const serviceDistance=service?Math.hypot(position.x-service.x,position.z-service.z):Infinity;
-    const exitDistance=Math.hypot(position.x-current.door.x,position.z-(current.door.z-4));
-    if(current.kind!=="residence"&&serviceDistance<5.5){openStore(current);return;}
-    if(exitDistance<8){player.exitInterior();setState("PLAYING");return;}
-    say(current.kind==="residence"?"Walk to the front entrance to exit.":"Walk to the front entrance to exit, or to the service point to use this location.");
-    return;
-  }
-  let nearest=null,dist=999;
-  for(const poi of (city.enterables||city.poi)){
-    const d=Math.hypot(player.body.position.x-poi.door.x,player.body.position.z-poi.door.z);
-    if(d<dist){dist=d;nearest=poi;}
-  }
-  if(nearest&&dist<10){
-    if(player.enterInterior(nearest)){setState("PLAYING");say("Entered "+nearest.name+". The interior is now walkable.");}
-    return;
-  }
-  player.interactVehicle();
+ if(player.inVehicle){player.interactVehicle();return;}
+ const nearby=findNearbyPerson(player.inInterior?5.4:4.8);
+ if(nearby){startNpcConversation(nearby.person);return;}
+ if(player.inInterior){
+  const current=player.inInterior,position=player.body.position,service=current.interior.service;
+  const serviceDistance=service?Math.hypot(position.x-service.x,position.z-service.z):Infinity;
+  const exitDistance=Math.hypot(position.x-current.door.x,position.z-(current.door.z-4));
+  if(current.kind!=="residence"&&serviceDistance<5.5){openStore(current);return;}
+  if(exitDistance<8){player.exitInterior();setState("PLAYING");return;}
+  say(current.kind==="residence"?"Walk to the front entrance to exit.":"Walk to the service counter or the front entrance.");
+  return;
+ }
+ let nearest=null,dist=999;
+ for(const poi of (city.enterables||city.poi)){
+  const distance=Math.hypot(player.body.position.x-poi.door.x,player.body.position.z-poi.door.z);
+  if(distance<dist){dist=distance;nearest=poi;}
+ }
+ if(nearest&&dist<10){
+  if(player.enterInterior(nearest)){setState("PLAYING");say("Entered "+nearest.name+". Explore the building.");}
+  return;
+ }
+ player.interactVehicle();
 }
 function updateCompanion(dt){const other=characters[1-activeCharacter];if(!other||!other.rig.root.visible)return;const target=player.inVehicle?player.vehicle.root.position:player.rig.root.position;const heading=player.inVehicle?player.vehicle.yaw:player.rig.root.rotation.y;const pos=other.rig.root.position,dx=(target.x+Math.sin(heading)*2.7)-pos.x,dz=(target.z+Math.cos(heading)*2.7)-pos.z,dist=Math.hypot(dx,dz);if(dist>2.6){const step=Math.min(dist-2.0,3.8*dt);pos.x+=dx/dist*step;pos.z+=dz/dist*step;other.rig.root.rotation.y=Math.atan2(-dx,-dz);other.animator.locomotion("walk");}else other.animator.locomotion("idle");other.animator.update(dt);}
 function updateHud(){if(!player)return;$("speed").textContent=String(player.getSpeedMph()).padStart(3,"0");$("vehicle-state").textContent=player.inVehicle?"DRIVING":(player.isSwimming?"SWIMMING":"ON FOOT");$("character-name").textContent=characters[activeCharacter].shortName.toUpperCase();cashText();}
