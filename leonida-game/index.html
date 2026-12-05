@@ -65,6 +65,11 @@
               <button id="start-button" class="primary-button" disabled>ENTER THE CITY <span>→</span></button>
               <div class="enter-hint">PRESS ENTER OR CLICK TO BEGIN</div>
             </div>
+            <div class="engine-error hidden" id="engine-error">
+              <b>THE 3D CITY COULD NOT START</b>
+              <span id="engine-error-copy">Check your connection and try again.</span>
+              <button id="retry-button" type="button">RETRY / RELOAD</button>
+            </div>
           </div>
         </div>
         <div class="intro-copyright">LEONIDA DRIVE <span>•</span> FICTIONAL WORLD <span>•</span> 2026</div>
@@ -101,6 +106,72 @@
       </div>
     </footer>
   </main>
-  <script type="module" src="./game.js"></script>
+  <script>
+    (() => {
+      const el = (id) => document.getElementById(id);
+      let engineReady = false;
+      let loadingComplete = false;
+      const stages = [
+        { percent: 10, status: "INITIALIZING LEONIDA", tip: "Every street has a story. Find your own route." },
+        { percent: 28, status: "SETTING THE SUN OVER VICE CITY", tip: "Keep an eye out for cash pickups around the city." },
+        { percent: 46, status: "BUILDING THE STREETS", tip: "Ease off the throttle before tight turns." },
+        { percent: 64, status: "LOADING THE 3D WORLD", tip: "The waterfront is waiting. Follow the green GPS marker." },
+        { percent: 82, status: "STARTING THE 3D ENGINE", tip: "Almost there. Getting your ride ready." }
+      ];
+      const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+      function setProgress(percent, status, tip) {
+        el("loading-bar").style.width = percent + "%";
+        el("loading-percent").textContent = String(percent).padStart(2, "0") + "%";
+        el("loading-status").textContent = status;
+        el("loading-tip").textContent = tip;
+      }
+      function showEngineError(error) {
+        el("loading-panel").classList.add("hidden");
+        el("enter-panel").classList.add("hidden");
+        el("engine-error").classList.remove("hidden");
+        el("intro-kicker").textContent = "VICE CITY IS TEMPORARILY UNAVAILABLE";
+        const message = error && error.message ? error.message : "The browser could not initialize 3D graphics.";
+        el("engine-error-copy").textContent = message.slice(0, 180);
+        el("retry-button").addEventListener("click", () => location.reload(), { once: true });
+      }
+      async function boot() {
+        const enginePromise = import("./game.js");
+        try {
+          for (const stage of stages) {
+            setProgress(stage.percent, stage.status, stage.tip);
+            await wait(420);
+          }
+          // Only permit entry after Three.js and the full 3D scene have initialized.
+          await enginePromise;
+          engineReady = true;
+          setProgress(100, "CITY READY", "Welcome to Vice City. Make it yours.");
+          await wait(260);
+          el("loading-panel").classList.add("hidden");
+          el("enter-panel").classList.remove("hidden");
+          el("intro-kicker").textContent = "THE CITY IS YOURS TO DISCOVER";
+          el("start-button").disabled = false;
+          loadingComplete = true;
+        } catch (error) {
+          showEngineError(error);
+        }
+      }
+      function startGame() {
+        if (!loadingComplete || !engineReady) return;
+        if (typeof window.__leonidaStartGame !== "function") {
+          showEngineError(new Error("The 3D controls did not finish initializing. Reload to try again."));
+          return;
+        }
+        window.__leonidaStartGame();
+      }
+      el("start-button").addEventListener("click", startGame);
+      window.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !el("enter-panel").classList.contains("hidden")) {
+          event.preventDefault();
+          startGame();
+        }
+      });
+      boot();
+    })();
+  </script>
 </body>
 </html>
