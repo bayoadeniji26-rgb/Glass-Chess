@@ -315,6 +315,14 @@ export function buildCity(THREE,scene,physics){const blockers=[],vaultables=[],p
     box(THREE,group,.18,4.9,.22,frame,-2.34,2.45,d/2+.08);
     box(THREE,group,.18,4.9,.22,frame,2.34,2.45,d/2+.08);
     box(THREE,group,4.85,.22,.22,frame,0,4.88,d/2+.08);
+    const openDoorGlass=new THREE.MeshStandardMaterial({color:0x9fc5c6,roughness:.16,metalness:.24,transparent:true,opacity:.72});
+    const leftDoor=new THREE.Group(),rightDoor=new THREE.Group();
+    leftDoor.position.set(-2.18,0,d/2+.16);rightDoor.position.set(2.18,0,d/2+.16);
+    const leftPanel=box(THREE,leftDoor,1.95,4.25,.12,openDoorGlass,.96,2.16,0);
+    const rightPanel=box(THREE,rightDoor,1.95,4.25,.12,openDoorGlass,-.96,2.16,0);
+    leftDoor.rotation.y=-.72;rightDoor.rotation.y=.72;
+    group.add(leftDoor,rightDoor);
+    for(const doorSide of [-1,1])box(THREE,group,.08,.2,.08,frame,doorSide*1.3,2.1,d/2+.32);
     const storefront=mat(THREE,0x9cb9b7,.18,.3),darkTrim=mat(THREE,0x42545b,.48,.32),lampMat=new THREE.MeshStandardMaterial({color:0xf1d49c,emissive:0xc58a4b,emissiveIntensity:.52,roughness:.34});
     for(const side of [-1,1]){
       const panelX=side*Math.min(7.1,w*.27);
