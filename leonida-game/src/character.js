@@ -75,7 +75,9 @@ export function createCharacter(THREE, config) {
   const eyeMat = makeMaterial(THREE, 0x241d1b);
   makeMesh(THREE, new THREE.SphereGeometry(0.025, 6, 6), eyeMat, -0.085, 0.13, -0.224, headPivot);
   makeMesh(THREE, new THREE.SphereGeometry(0.025, 6, 6), eyeMat, 0.085, 0.13, -0.224, headPivot);
-  makeMesh(THREE, new THREE.BoxGeometry(0.09, 0.018, 0.025), eyeMat, 0, 0.035, -0.245, headPivot);
+  const leftBrow = makeMesh(THREE, new THREE.BoxGeometry(0.085, 0.018, 0.025), eyeMat, -0.085, 0.205, -0.225, headPivot);
+  const rightBrow = makeMesh(THREE, new THREE.BoxGeometry(0.085, 0.018, 0.025), eyeMat, 0.085, 0.205, -0.225, headPivot);
+  const mouth = makeMesh(THREE, new THREE.BoxGeometry(0.09, 0.018, 0.025), eyeMat, 0, 0.035, -0.245, headPivot);
   bones.head = headPivot;
 
   makeArm(THREE, root, -1, shirt, skin, bones);
@@ -91,8 +93,17 @@ export function createCharacter(THREE, config) {
     name: config.name,
     layerTags: layerTags,
     stats: config.stats || { stamina: 75, mobility: 72, focus: 80 },
-    bio: config.bio || "A resident of Leonida, finding a new direction in Vice City."
+    bio: config.bio || "A resident of Leonida, finding a new direction in Vice City.",
+    expression: "neutral",
+    setExpression: function (expression) {
+      this.expression = expression;
+      leftBrow.rotation.z = expression === "focused" ? 0.16 : (expression === "curious" ? -0.10 : 0);
+      rightBrow.rotation.z = expression === "focused" ? -0.16 : (expression === "curious" ? 0.10 : 0);
+      mouth.rotation.z = expression === "cheerful" ? 0.13 : (expression === "curious" ? -0.04 : 0);
+      mouth.scale.x = expression === "cheerful" ? 1.12 : 1;
+    }
   };
+  rig.setExpression("neutral");
 
   return rig;
 }
