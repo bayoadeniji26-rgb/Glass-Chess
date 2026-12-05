@@ -291,6 +291,33 @@ function updateMini(){
   ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4,5);ctx.lineTo(0,3);ctx.lineTo(-4,5);ctx.closePath();ctx.fill();ctx.restore();
 }
 
+let loadingComplete=false;
+function runIntroLoading(){
+  const stages=[
+    {p:12,status:"INITIALIZING VICE CITY",tip:"Every street has a story. Find your own route."},
+    {p: thirty, status:"SETTING THE SUN OVER LEONIDA",tip:"Keep an eye out for cash pickups around the city."},
+    {p:58,status:"BRINGING TRAFFIC ONLINE",tip:"Ease off the throttle before tight turns."},
+    {p:79,status:"CALIBRATING YOUR RIDE",tip:"The waterfront is waiting. Follow the green GPS marker."},
+    {p:100,status:"CITY READY",tip:"Welcome to Vice City. Make it yours."}
+  ];
+  const fixedStages=stages.map(s=>({...s,p:s.p==="thirty"?30:s.p}));
+  fixedStages.forEach((stage,index)=>{
+    setTimeout(()=>{
+      $("loading-bar").style.width=stage.p+"%";
+      $("loading-percent").textContent=String(stage.p).padStart(2,"0")+"%";
+      $("loading-status").textContent=stage.status;
+      $("loading-tip").textContent=stage.tip;
+      if(index===fixedStages.length-1){
+        loadingComplete=true;
+        $("loading-panel").classList.add("hidden");
+        $("enter-panel").classList.remove("hidden");
+        $("intro-kicker").textContent="THE CITY IS YOURS TO DISCOVER";
+        $("start-button").disabled=false;
+      }
+    },350+index*430);
+  });
+}
+
 const clock=new THREE.Clock();
 const desiredCamera=new THREE.Vector3();
 const lookTarget=new THREE.Vector3();
@@ -375,6 +402,7 @@ function animate(){
 animate();
 
 function startGame(){
+  if(!loadingComplete)return;
   gameStarted=true;paused=false;
   $("start-overlay").classList.add("hidden");
   $("pause-overlay").classList.add("hidden");
@@ -402,6 +430,7 @@ $("next-button").addEventListener("click",()=>{
 window.addEventListener("keydown",e=>{
   const key=e.key.toLowerCase();
   if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(key))e.preventDefault();
+  if(key==="enter"&&loadingComplete&&!gameStarted){startGame();return;}
   keys[key]=true;
   if(key==="escape"){if(!paused)pauseGame();else resumeGame();}
   if(key==="m"){mapVisible=!mapVisible;document.querySelector(".minimap-wrap").style.display=mapVisible?"block":"none";}
@@ -416,3 +445,5 @@ window.addEventListener("blur",keysReset);
 canvas.addEventListener("pointerdown",()=>canvas.focus());
 document.addEventListener("visibilitychange",()=>{if(document.hidden)keysReset();});
 updateHud();
+
+runIntroLoading();
