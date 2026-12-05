@@ -1,6 +1,6 @@
 # Leonida Drive
 
-A browser-based, low-poly 3D open-world prototype. It uses original procedural city geometry and placeholder character models; it does not use GTA game assets.
+A fictional, story-first 3D open-world prototype built with Three.js and Cannon-es. All city geometry, placeholder character rigs, vehicles, and music are original procedural assets.
 
 ## System architecture
 
@@ -9,53 +9,64 @@ leonida-game/
 ├── index.html
 ├── style.css
 └── src/
-    ├── engine.js       # WebGL detection and low-power Three.js renderer
-    ├── physics.js      # Cannon-es world, gravity and static collision bodies
-    ├── city.js         # Procedural starter district, streets, buildings and waterfront
-    ├── character.js    # Articulated character rigs and micro-animation state machine
-    ├── controls.js     # On-foot movement, jump/vault, swimming and sedan controls
-    └── main.js         # Boot flow, follow/orbit camera, HUD and Character Study Mode
+    ├── engine.js             # WebGL capability check; low-power WebGL renderer
+    ├── physics.js            # Cannon-es world, gravity, dynamic player body
+    ├── city.js               # Expanded city grid, buildings, roads, service interiors
+    ├── character.js          # Articulated Jason/Lucia/NPC rigs and micro-animations
+    ├── controls.js            # Foot movement, sprint, crouch, vault, swim, sedan
+    ├── cutscene-director.js  # Timed camera splines, subtitles, actor blocking, camera handoff
+    ├── ambient-world.js      # Pedestrians, birds, aircraft, tree movement, day/night lights
+    ├── map.js                # City map rendering and location directory
+    ├── audio.js              # Original procedural ambient music and sound cues
+    └── main.js               # Story state, UI, mission triggers and runtime coordinator
 ~~~
 
-## Module 1: Core 3D engine and free roam
+## Module 1: Core engine, story opening and cutscene director
 
-- Third-person follow camera; drag to orbit and use the mouse wheel to zoom.
-- Original articulated placeholder rigs for Jason and Lucia; press Tab to switch.
-- Walk, sprint, crouch, jump, vault over marked low walls, and swim near the coast.
-- Press E near the parked sedan to enter or exit; WASD drives.
-- Character Study Mode: press I to pause, orbit the selected character, cycle facial expressions, and inspect rig wireframe, outfit layers, profile and stats.
-- Procedural actions: phone check (P), pickup (F), wave (H), and repair gesture (G).
-
-## Graphics compatibility
-
-The renderer requests a low-power context and disables costly antialiasing and shadows. It tries WebGL 2 with Three.js r170 first. If only WebGL 1 is exposed, it loads Three.js r162, the last release line before WebGL 1 support was removed. It caps the pixel ratio at 1 to reduce GPU load.
-
-If the page reports that no WebGL context can be created, the browser or graphics driver is not exposing WebGL to the page. In Firefox, check Settings → General → Performance and enable hardware acceleration, fully quit and reopen Firefox, then inspect about:support → Graphics. See the Mozilla WebGL troubleshooting guide: https://support.mozilla.org/en-US/kb/upgrade-graphics-drivers-use-hardware-acceleration
+- Three.js WebGL 2 renderer with a low-power request; older WebGL 1 contexts use the compatible Three.js r162 path.
+- Cannon-es player body, ground contact and static building collision shapes.
+- Expanded 620-unit city grid with colored road surfaces, sidewalks, building facades, glass, signs, palms, a beach and marina.
+- Articulated low-poly character rigs with different silhouettes, hair and outfits for Jason and Lucia; named NPC rigs for Cal, Raul and Brian.
+- Third-person follow camera, mouse orbit and zoom.
+- WASD walking/driving, Shift sprint, C crouch, Space jump/brake, and E interactions.
+- The sedan starts beside the player. Enter with E, drive with WASD, and exit with E.
+- A story opening plays before control is handed to the player. The gold waterfront trigger starts a second multi-shot Jason/Lucia scene.
+- CutsceneSequencer supports timestamped camera positions, look targets, FOV, dialogue, actor animation states and actor paths. It uses Catmull-Rom camera curves and a 1.5-second camera transition back to gameplay.
+- The HUD hides during cutscenes; letterbox bars and subtitles fade in. Hold Space to skip.
+- Protagonist switching is locked until the story milestone. Tab only switches after the game unlocks the partner.
+- Character Study Mode pauses the simulation; I opens/closes it and Tab browses characters while inspecting. Rig wireframes and facial-expression presets are available.
+- M opens the city map. Its service directory can set a GPS destination. P opens the phone and calls a story contact.
+- The salon, clothing boutique, bank, auto shop, furniture shop and Key Lento house have enterable interiors. The auto shop includes working wash and paint actions; the other service menus expand with later story modules.
+- Pedestrians, birds, a passing aircraft, wind in the palms, changing sky colors, a moving sun and street lights make the district feel alive.
+- A quiet original ambient synth pad starts after the player clicks Begin Story. Browsers generally require a user gesture before audio can play.
 
 ## Controls
 
 | Key | Action |
 |---|---|
-| W A S D / arrows | Move or drive |
+| W A S D / arrows | Walk or drive |
 | Shift | Sprint |
 | C | Crouch |
-| Space | Jump / swim stroke |
-| E | Enter / exit the sedan |
-| Tab | Switch protagonist |
-| I | Character Study / Inspector Mode |
-| P | Check phone animation |
-| F | Pickup animation |
-| H | Wave animation |
+| Space | Jump on foot; brake in the car; hold to skip cutscenes |
+| E | Enter/exit the sedan, enter/exit a service interior |
+| M | Open/close city map |
+| P | Open/close phone |
+| Tab | Switch protagonists after the story unlock; browse inspector targets in Study Mode |
+| I | Open/close Character Study |
+| F | Pick up gesture / shake a nearby palm |
+| H | Wave gesture |
 | G | Repair gesture |
 | T | Sit pose |
 | Escape | Pause / resume |
 | Mouse drag | Orbit camera |
 | Mouse wheel | Zoom camera |
 
-## Run locally
+## Graphics troubleshooting
 
-From the repository root, start a local server with python3 -m http.server 5173, then open http://localhost:5173/leonida-game/.
+If the page reports that no WebGL context can be created, the browser or graphics driver is not exposing WebGL. In Firefox, open Settings → General → Performance, enable hardware acceleration, fully quit Firefox, reopen it, and inspect about:support → Graphics. Mozilla's guide: https://support.mozilla.org/en-US/kb/upgrade-graphics-drivers-use-hardware-acceleration
 
-## Roadmap boundary
+The code is syntax-checked, but final visual performance still depends on the user's browser, GPU and available graphics memory. This is a prototype; character models and the city are not intended to match the detail of a commercial AAA game.
 
-This commit is Module 1 only. The campaign framework, home customization, shop interiors, save/export options, and expanded NPC systems belong in later modules. Gameplay remains a fictional, non-graphic exploration and life-simulation prototype.
+## Roadmap
+
+Module 1 establishes the story director, controls, first city district, map, phone, service entrances and character rigs. Later modules can add the full multi-chapter campaign, richer NPC schedules and dialogue, safehouse furnishing and repairs, deeper store customization, save/load settings, and further city districts.
