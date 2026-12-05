@@ -259,6 +259,10 @@ window.addEventListener("keydown", event => {
   const key = event.key.toLowerCase();
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) event.preventDefault();
 
+  if (key === "enter" && !running && !$("enter-panel").classList.contains("hidden")) {
+    $("start-button").click();
+    return;
+  }
   if (key === "i" && running) {
     if (!inspecting) toggleInspector();
     return;
@@ -288,6 +292,7 @@ window.addEventListener("keydown", event => {
   if (key === "f") player.animator.play("pickup", 0.85);
   if (key === "h") player.animator.play("wave", 1.0);
   if (key === "g") player.animator.play("repair", 1.1);
+  if (key === "t") player.animator.play("sit", 1.4);
 });
 
 window.addEventListener("keyup", event => {
@@ -296,13 +301,13 @@ window.addEventListener("keyup", event => {
 window.addEventListener("blur", clearKeys);
 
 canvas.addEventListener("pointerdown", event => {
-  if (!running || paused) return;
+  if (!running || (paused && !inspecting)) return;
   canvas.setPointerCapture(event.pointerId);
   canvas.dataset.dragX = String(event.clientX);
   canvas.dataset.dragY = String(event.clientY);
 });
 canvas.addEventListener("pointermove", event => {
-  if (!canvas.hasPointerCapture(event.pointerId) || inspecting) return;
+  if (!canvas.hasPointerCapture(event.pointerId)) return;
   const oldX = Number(canvas.dataset.dragX || event.clientX);
   const oldY = Number(canvas.dataset.dragY || event.clientY);
   cameraYaw -= (event.clientX - oldX) * 0.006;
