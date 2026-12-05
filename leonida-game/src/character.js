@@ -27,7 +27,7 @@ function makeArm(THREE, root, side, shirt, skin, bones) {
 
 function makeLeg(THREE, root, side, pants, shoes, bones) {
   const hip = new THREE.Group();
-  hip.position.set(side * 0.2, 0.84, 0);
+  hip.position.set(side * 0.2, 1.02, 0);
   root.add(hip);
   makeMesh(THREE, new THREE.CylinderGeometry(0.16, 0.135, 0.52, 8), pants, 0, -0.27, 0, hip);
 
