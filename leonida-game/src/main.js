@@ -58,9 +58,9 @@ function prepareCafeStart(){
  if(policeOfficer)policeOfficer.rig.root.visible=false;
  characters.slice(2).forEach(item=>{if(item!==cafeHost)item.rig.root.visible=false;});
  const streetLocals=[
-  {item:characters[2],x:cafePoi.x-13,z:cafePoi.z+17,yaw:1.2},
-  {item:characters[3],x:cafePoi.x+13,z:cafePoi.z+17,yaw:-1.2},
-  {item:characters[4],x:cafePoi.x+13,z:cafePoi.z-5,yaw:Math.PI}
+  {item:characters[2],x:cafePoi.x-15,z:cafePoi.z+20,yaw:1.2},
+  {item:characters[3],x:cafePoi.x+15,z:cafePoi.z+20,yaw:-1.2},
+  {item:characters[4],x:cafePoi.x+19,z:cafePoi.z+4,yaw:Math.PI}
  ];
  streetLocals.forEach(local=>{
   if(!local.item)return;
