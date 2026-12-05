@@ -266,7 +266,7 @@ $("expression-button").addEventListener("click", () => {
 
 window.addEventListener("keydown", event => {
   const key = event.key.toLowerCase();
-  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) event.preventDefault();
+  if (key === "tab" || ["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) event.preventDefault();
 
   if (key === "enter" && !running && !$("enter-panel").classList.contains("hidden")) {
     $("start-button").click();
