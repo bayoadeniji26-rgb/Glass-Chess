@@ -52,6 +52,67 @@ function createInterior(THREE,scene,poi,index,physics){
       pole.position.y=.45;chair.add(pole);chair.position.set(-7+i*7,0,0);root.add(chair);
       box(THREE,root,2,2.8,.15,mat(THREE,0x68838b,.2,.3),-7+i*7,2.2,-depth/2+1.2);
     }
+  }else if(poi.kind==="boutique"){
+    const oak=mat(THREE,0x4d3d38,.55),brass=mat(THREE,0xb48d5b,.3,.62),cloth=mat(THREE,0xd0b89e,.9),mirror=new THREE.MeshStandardMaterial({color:0xa7c6c5,roughness:.12,metalness:.38});
+    for(const side of [-1,1]){
+      for(let bay=0;bay<3;bay++){
+        const px=side*8.4,pz=-5.7+bay*4.8;
+        box(THREE,root,.16,5.6,.16,oak,px,2.8,pz);
+        box(THREE,root,2.6,.14,.18,brass,px,4.8,pz);
+        box(THREE,root,2.45,.12,.12,brass,px,2.5,pz);
+        for(let hanger=0;hanger<4;hanger++){
+          const hue=[0x9a5f62,0x66848b,0xc1a16e,0x566b5a,0x8a779b,0xb77d57][(bay+hanger)%6];
+          const top=mat(THREE,hue,.8);
+          const coat=box(THREE,root,.64,1.35,.2,top,px-0.95+hanger*.63,3.75,pz-.12);
+          coat.rotation.z=(hanger%2?-.035:.035);
+          const hook=new THREE.Mesh(new THREE.TorusGeometry(.1,.025,5,10),brass);
+          hook.position.set(px-.95+hanger*.63,4.52,pz-.12);root.add(hook);
+        }
+      }
+      const mirrorFrame=mat(THREE,0xb48d5b,.3,.6);
+      box(THREE,root,3.3,4.9,.18,mirror,side*10.1,3.1,4.9);
+      box(THREE,root,3.55,5.15,.16,mirrorFrame,side*10.1,3.1,4.9);
+      box(THREE,root,2.8,.15,1.0,oak,side*8.4,.85,5.5);
+      for(const shoe of [-1,1])box(THREE,root,.6,.3,.9,cloth,side*8.4+shoe*.75,1.05,5.5);
+    }
+    box(THREE,root,7,1.05,2.1,dark,0,.53,-5.5);
+    box(THREE,root,7.3,.18,2.25,brass,0,1.13,-5.5);
+    for(let i=0;i<3;i++){
+      const folded=box(THREE,root,1.5,.24,1.1,mat(THREE,[0x9a5f62,0x66848b,0xc1a16e][i],.88),-2+i*2,1.35,-5.5);
+      folded.rotation.y=.08*i;
+    }
+    for(const px of [-8,8]){
+      const p=new THREE.Mesh(new THREE.CylinderGeometry(.38,.48,.55,10),oak);p.position.set(px,.28,7);root.add(p);
+      const plant=new THREE.Mesh(new THREE.SphereGeometry(.7,10,8),mat(THREE,0x39764b));plant.position.set(px,1,7);plant.scale.y=1.25;root.add(plant);
+    }
+    makeSign(THREE,root,"NEW ARRIVALS  ·  COASTAL COLLECTION",0,5.8,-depth/2+.32,"#e1bd88");
+  }else if(poi.kind==="furniture"){
+    const oak=mat(THREE,0x74513a,.62),fabric=mat(THREE,0x547176,.88),linen=mat(THREE,0xc2ab8e,.9),brass=mat(THREE,0xb48b53,.3,.58);
+    box(THREE,root,9,.12,5,fabric,0,.12,-.6);
+    box(THREE,root,5.8,.72,1.8,fabric,-6,.55,0);
+    box(THREE,root,5.8,1.45,.38,fabric,-6,1.5,.78);
+    for(let i=0;i<3;i++)box(THREE,root,1.65,.2,1.1,linen,-7.8+i*1.8,.98,-.25);
+    box(THREE,root,4,.3,2.4,oak,-.3,.63,1.1);
+    for(const xPos of [-1.8,1.2])for(const zPos of [.2,2])box(THREE,root,.13,.58,.13,brass,-.3+xPos,.3,zPos);
+    for(const px of [4.2,8]){
+      box(THREE,root,2.8,.6,1.6,linen,px,.44,-4.4);
+      box(THREE,root,2.8,1.35,.28,linen,px,1.28,-3.75);
+      box(THREE,root,.12,1.3,.12,brass,px-1.1,.68,-3.65);
+      box(THREE,root,.12,1.3,.12,brass,px+1.1,.68,-3.65);
+    }
+    for(const px of [-8.2,8.2]){
+      const lamp=new THREE.Group();
+      const stem=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,3,8),brass);stem.position.y=1.5;lamp.add(stem);
+      const shade=new THREE.Mesh(new THREE.CylinderGeometry(.25,.7,.55,12),linen);shade.position.y=3.05;lamp.add(shade);
+      const foot=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.12,16),oak);foot.position.y=.06;lamp.add(foot);
+      lamp.position.set(px,0,4.5);root.add(lamp);
+    }
+    box(THREE,root,8,.15,2,oak,0,1.1,-7.2);
+    for(let frame=0;frame<3;frame++){
+      const frameMat=mat(THREE,[0x9d7860,0x67858c,0xb69a6e][frame]);
+      box(THREE,root,1.6,1.6,.08,frameMat,-6+frame*6,3.6,-depth/2+.38);
+    }
+    makeSign(THREE,root,"HOME & HARBOR  ·  SHOWROOM",0,5.7,-depth/2+.3,"#e3c28e");
   }else if(poi.kind==="safehouse"){
     const sofa=mat(THREE,0x456d70),cushion=mat(THREE,0x9b8066),wood=mat(THREE,0x76543b),black=mat(THREE,0x18232c,.25,.28),white=mat(THREE,0xe7e0d2);
     const sofaBase=box(THREE,root,5.8,.65,1.7,sofa,-6,.55,1);root.userData.safehouseSofa=sofaBase;
