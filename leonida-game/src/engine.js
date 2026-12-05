@@ -17,12 +17,12 @@ async function importThree(version) {
 export async function createEngine(canvas) {
   const attributes = {
     alpha: false,
-    antialias: false,
+    antialias: true,
     depth: true,
     stencil: false,
     premultipliedAlpha: false,
     preserveDrawingBuffer: false,
-    powerPreference: "low-power",
+    powerPreference: "high-performance",
     failIfMajorPerformanceCaveat: false
   };
 
@@ -62,26 +62,27 @@ export async function createEngine(canvas) {
     renderer = new THREE.WebGLRenderer({
       canvas: canvas,
       context: gl,
-      antialias: false,
+      antialias: true,
       alpha: false,
-      powerPreference: "low-power",
+      powerPreference: "high-performance",
       failIfMajorPerformanceCaveat: false
     });
   } catch (error) {
     throw new Error("The browser created a graphics context, but Three.js could not use it: " + error.message);
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.3));
   renderer.setSize(canvas.clientWidth || 960, canvas.clientHeight || 540, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
-  renderer.shadowMap.enabled = false;
+  renderer.toneMappingExposure = 1.12;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.info.autoReset = true;
 
   return {
     THREE: THREE,
     renderer: renderer,
-    graphicsMode: webgl2 ? "WebGL 2 · low-power" : "WebGL 1 compatibility · low-power"
+    graphicsMode: webgl2 ? "WebGL 2 · enhanced detail" : "WebGL 1 compatibility · enhanced detail"
   };
 }
