@@ -1,177 +1,70 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#101b25">
-  <meta name="description" content="Leonida Drive — a browser-based open-world driving game.">
-  <title>Leonida Drive — Open World</title>
-  <link rel="stylesheet" href="./style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101b25">
+<meta name="description" content="Leonida Drive — a fictional 3D open-world exploration game.">
+<title>Leonida Drive — Vice City</title>
+<link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <main id="game-shell">
-    <header class="topbar">
-      <div class="brand-lockup">
-        <div class="brand">LEONIDA<span> DRIVE</span></div>
-        <div class="location">VICE CITY · LEONIDA</div>
+<main id="game-shell">
+<header class="topbar">
+  <div class="brand-lockup"><div class="brand">LEONIDA<span> DRIVE</span></div><div class="location">VICE CITY · LEONIDA</div></div>
+  <div class="top-stats">
+    <div class="stat"><span class="stat-label">SPEED</span><strong id="speed">000</strong><small>MPH</small></div>
+    <div class="stat"><span class="stat-label">CHARACTER</span><strong id="character-name">JASON</strong></div>
+    <div class="stat"><span class="stat-label">STATUS</span><strong id="vehicle-state">ON FOOT</strong></div>
+  </div>
+</header>
+<section class="game-frame">
+  <canvas id="game-canvas" tabindex="0" aria-label="Leonida Drive 3D game world"></canvas>
+  <section class="hud-card">
+    <div class="hud-kicker">FREE ROAM · SOUTH COAST</div><div class="hud-title">VICE CITY</div>
+    <p>Walk the district, explore the waterfront, or try the parked sedan.</p>
+    <div class="hud-tip">TAB SWITCHES · I CHARACTER STUDY</div>
+  </section>
+  <aside id="inspector-panel" class="inspector-panel hidden">
+    <div class="inspector-top"><div><div class="hud-kicker">CHARACTER STUDY / INSPECTOR</div><h2 id="inspector-name">Jason</h2></div><button id="study-close" class="close-button" type="button" aria-label="Close inspector">×</button></div>
+    <p id="inspector-bio"></p><div class="inspector-label">OUTFIT LAYERS</div><div id="inspector-layers" class="inspector-value"></div>
+    <div class="inspector-label">PROFILE</div><div id="inspector-stats" class="inspector-value stats-value"></div>
+    <div class="wireframe-note">RIG WIREFRAME ACTIVE · DRAG TO ORBIT · WHEEL TO ZOOM</div>
+  </aside>
+  <div id="inspector-hint" class="inspector-hint hidden">CHARACTER STUDY · PRESS ESC TO RETURN</div>
+  <div class="toast" id="toast">Welcome to Vice City.</div>
+  <div class="overlay cinematic-intro" id="start-overlay">
+    <div class="intro-topline"><div class="intro-logo">LEONIDA<span> DRIVE</span><small>AN OPEN-WORLD EXPERIENCE</small></div><div class="intro-edition">THE SUNSHINE STATE<br><b>VICE CITY · LEONIDA</b></div></div>
+    <div class="intro-sun" aria-hidden="true"></div><div class="intro-skyline skyline-back" aria-hidden="true"></div><div class="intro-skyline skyline-front" aria-hidden="true"></div>
+    <div class="intro-palm palm-one" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="intro-palm palm-two" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="intro-copy">
+      <div class="intro-kicker" id="intro-kicker">WELCOME TO THE STATE OF LEONIDA</div><h1>VICE <em>CITY</em></h1><p class="intro-tagline">A LONG WAY FROM ORDINARY.</p><div class="intro-rule"></div>
+      <div class="intro-bottom-row">
+        <div class="intro-location"><b>01 / SOUTH COAST</b><span>PALMS, SUNLIGHT & OPEN ROADS</span></div>
+        <div class="loading-panel" id="loading-panel"><div class="loading-label"><span id="loading-status">WAKING UP THE CITY</span><b id="loading-percent">00%</b></div><div class="loading-track"><span id="loading-bar"></span></div><div class="loading-tip" id="loading-tip">Checking your graphics setup.</div></div>
+        <div class="enter-panel hidden" id="enter-panel"><button id="start-button" class="primary-button" disabled>ENTER THE CITY <span>→</span></button><div class="enter-hint">PRESS ENTER OR CLICK TO BEGIN</div><div class="graphics-mode" id="graphics-mode"></div></div>
+        <div class="engine-error hidden" id="engine-error"><b>THE 3D CITY COULD NOT START</b><span id="engine-error-copy">Checking graphics compatibility…</span><button id="retry-button" type="button" onclick="location.reload()">RETRY / RELOAD</button></div>
       </div>
-      <div class="top-stats">
-        <div class="stat"><span class="stat-label">SPEED</span><strong id="speed">000</strong><small>MPH</small></div>
-        <div class="stat"><span class="stat-label">CASH</span><strong id="cash">$250</strong></div>
-        <div class="stat"><span class="stat-label">VEHICLE</span><strong id="vehicle-state">READY</strong></div>
-      </div>
-    </header>
-
-    <section class="game-frame">
-      <canvas id="game-canvas" aria-label="3D open-world driving game"></canvas>
-
-      <div class="hud-left">
-        <div class="mission-kicker">CURRENT OBJECTIVE</div>
-        <div class="mission-name" id="mission-name">THE MARINA RUN</div>
-        <div class="mission-copy" id="mission-copy">Drive to the glowing marker by the waterfront.</div>
-        <div class="progress-track"><div id="mission-progress"></div></div>
-      </div>
-
-      <div class="minimap-wrap">
-        <div class="map-label">VICE CITY <span>GPS</span></div>
-        <canvas id="minimap" width="180" height="180"></canvas>
-      </div>
-
-      <div class="toast" id="toast">Jason's sedan is ready.</div>
-
-      <div class="overlay cinematic-intro" id="start-overlay">
-        <div class="intro-topline">
-          <div class="intro-logo">LEONIDA<span> DRIVE</span><small>AN OPEN-WORLD EXPERIENCE</small></div>
-          <div class="intro-edition">THE SUNSHINE STATE<br><b>VICE CITY · LEONIDA</b></div>
-        </div>
-        <div class="intro-sun" aria-hidden="true"></div>
-        <div class="intro-skyline skyline-back" aria-hidden="true"></div>
-        <div class="intro-skyline skyline-front" aria-hidden="true"></div>
-        <div class="intro-palm palm-one" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="intro-palm palm-two" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="intro-copy">
-          <div class="intro-kicker" id="intro-kicker">WELCOME TO THE STATE OF LEONIDA</div>
-          <h1>VICE <em>CITY</em></h1>
-          <p class="intro-tagline">A LONG WAY FROM ORDINARY.</p>
-          <div class="intro-rule"></div>
-          <div class="intro-bottom-row">
-            <div class="intro-location"><b>01 / SOUTH COAST</b><span>PALMS, PRESSURE & OPEN ROADS</span></div>
-            <div class="loading-panel" id="loading-panel">
-              <div class="loading-label"><span id="loading-status">WAKING UP THE CITY</span><b id="loading-percent">00%</b></div>
-              <div class="loading-track"><span id="loading-bar"></span></div>
-              <div class="loading-tip" id="loading-tip">The city is better explored with the roof down.</div>
-            </div>
-            <div class="enter-panel hidden" id="enter-panel">
-              <button id="start-button" class="primary-button" disabled>ENTER THE CITY <span>→</span></button>
-              <div class="enter-hint">PRESS ENTER OR CLICK TO BEGIN</div>
-            </div>
-            <div class="engine-error hidden" id="engine-error">
-              <b>THE 3D CITY COULD NOT START</b>
-              <span id="engine-error-copy">Check your connection and try again.</span>
-              <button id="retry-button" type="button">RETRY / RELOAD</button>
-            </div>
-          </div>
-        </div>
-        <div class="intro-copyright">LEONIDA DRIVE <span>•</span> FICTIONAL WORLD <span>•</span> 2026</div>
-      </div>
-
-      <div class="pause-overlay hidden" id="pause-overlay">
-        <div class="pause-card">
-          <div class="eyebrow">VICE CITY</div>
-          <h2>PAUSED</h2>
-          <p>Your city is waiting.</p>
-          <button id="resume-button" class="primary-button">RESUME</button>
-          <button id="restart-button" class="secondary-button">RESTART DRIVE</button>
-        </div>
-      </div>
-
-      <div class="mission-complete hidden" id="complete-overlay">
-        <div class="complete-card">
-          <div class="eyebrow">JOB COMPLETE</div>
-          <h2 id="complete-title">NICE DRIVE.</h2>
-          <p id="complete-copy">You reached the marina.</p>
-          <button id="next-button" class="primary-button">NEXT JOB →</button>
-        </div>
-      </div>
-    </section>
-
-    <footer class="bottom-bar">
-      <div class="objective-line"><span class="live-dot"></span><span id="status-line">FREE ROAM AVAILABLE · FOLLOW THE GREEN GPS MARKER</span></div>
-      <div class="controls">
-        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> DRIVE</span>
-        <span><kbd>SPACE</kbd> BRAKE</span>
-        <span><kbd>R</kbd> RESET CAR</span>
-        <span><kbd>M</kbd> MAP</span>
-        <span><kbd>ESC</kbd> PAUSE</span>
-      </div>
-    </footer>
-  </main>
-  <script>
-    (() => {
-      const el = (id) => document.getElementById(id);
-      let engineReady = false;
-      let loadingComplete = false;
-      const stages = [
-        { percent: 10, status: "INITIALIZING LEONIDA", tip: "Every street has a story. Find your own route." },
-        { percent: 28, status: "SETTING THE SUN OVER VICE CITY", tip: "Keep an eye out for cash pickups around the city." },
-        { percent: 46, status: "BUILDING THE STREETS", tip: "Ease off the throttle before tight turns." },
-        { percent: 64, status: "LOADING THE 3D WORLD", tip: "The waterfront is waiting. Follow the green GPS marker." },
-        { percent: 82, status: "STARTING THE 3D ENGINE", tip: "Almost there. Getting your ride ready." }
-      ];
-      const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-      function setProgress(percent, status, tip) {
-        el("loading-bar").style.width = percent + "%";
-        el("loading-percent").textContent = String(percent).padStart(2, "0") + "%";
-        el("loading-status").textContent = status;
-        el("loading-tip").textContent = tip;
-      }
-      function showEngineError(error) {
-        el("loading-panel").classList.add("hidden");
-        el("enter-panel").classList.add("hidden");
-        el("engine-error").classList.remove("hidden");
-        el("intro-kicker").textContent = "VICE CITY IS TEMPORARILY UNAVAILABLE";
-        const message = error && error.message ? error.message : "The browser could not initialize 3D graphics.";
-        el("engine-error-copy").textContent = message.slice(0, 180);
-        el("retry-button").addEventListener("click", () => location.reload(), { once: true });
-      }
-      async function boot() {
-        const enginePromise = import("./game.js");
-        try {
-          for (const stage of stages) {
-            setProgress(stage.percent, stage.status, stage.tip);
-            await wait(420);
-          }
-          // Only permit entry after Three.js and the full 3D scene have initialized.
-          await enginePromise;
-          engineReady = true;
-          setProgress(100, "CITY READY", "Welcome to Vice City. Make it yours.");
-          await wait(260);
-          el("loading-panel").classList.add("hidden");
-          el("enter-panel").classList.remove("hidden");
-          el("intro-kicker").textContent = "THE CITY IS YOURS TO DISCOVER";
-          el("start-button").disabled = false;
-          loadingComplete = true;
-        } catch (error) {
-          showEngineError(error);
-        }
-      }
-      function startGame() {
-        if (!loadingComplete || !engineReady) return;
-        if (typeof window.__leonidaStartGame !== "function") {
-          showEngineError(new Error("The 3D controls did not finish initializing. Reload to try again."));
-          return;
-        }
-        window.__leonidaStartGame();
-      }
-      el("start-button").addEventListener("click", startGame);
-      window.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" && !el("enter-panel").classList.contains("hidden")) {
-          event.preventDefault();
-          startGame();
-        }
-      });
-      boot();
-    })();
-  </script>
+    </div>
+    <div class="intro-copyright">LEONIDA DRIVE <span>•</span> FICTIONAL WORLD <span>•</span> 2026</div>
+  </div>
+  <div class="pause-overlay hidden" id="pause-overlay"><div class="pause-card"><div class="eyebrow">VICE CITY</div><h2>PAUSED</h2><p>Your city is waiting.</p><button id="resume-button" class="primary-button">RESUME</button><button id="reset-button" class="secondary-button">RESET TO START</button></div></div>
+</section>
+<footer class="bottom-bar">
+  <div class="objective-line"><span class="live-dot"></span><span id="status-line">FREE ROAM AVAILABLE · FOLLOW THE SOUTH COAST ROAD</span></div>
+  <div class="controls"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE / DRIVE</span><span><kbd>SHIFT</kbd> SPRINT</span><span><kbd>C</kbd> CROUCH</span><span><kbd>SPACE</kbd> JUMP / SWIM</span><span><kbd>E</kbd> ENTER / EXIT</span><span><kbd>TAB</kbd> SWITCH</span><span><kbd>I</kbd> STUDY</span><span><kbd>ESC</kbd> PAUSE</span></div>
+  <div class="action-hints"><kbd>P</kbd> PHONE <kbd>F</kbd> PICK UP <kbd>H</kbd> WAVE <kbd>G</kbd> REPAIR</div>
+</footer>
+</main>
+<script type="module">
+import("./src/main.js").catch(error => {
+  const panel = document.getElementById("engine-error");
+  document.getElementById("loading-panel").classList.add("hidden");
+  document.getElementById("enter-panel").classList.add("hidden");
+  panel.classList.remove("hidden");
+  document.getElementById("intro-kicker").textContent = "VICE CITY IS TEMPORARILY UNAVAILABLE";
+  document.getElementById("engine-error-copy").textContent = error && error.message ? error.message : "The game module could not load. Reload to try again.";
+});
+</script>
 </body>
 </html>
