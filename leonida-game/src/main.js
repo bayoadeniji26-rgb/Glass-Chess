@@ -57,6 +57,19 @@ function prepareCafeStart(){
  jason.rig.root.visible=false;
  if(policeOfficer)policeOfficer.rig.root.visible=false;
  characters.slice(2).forEach(item=>{if(item!==cafeHost)item.rig.root.visible=false;});
+ if(ambience&&ambience.npcs){
+  ambience.npcs.forEach((npc,index)=>{
+   const spots=[[-8.2,2.6],[8.2,2.6],[3.8,-7.5]];
+   npc.rig.root.visible=index<3;
+   if(index<3){
+    const spot=spots[index],px=cafePoi.x+spot[0],pz=cafePoi.z+spot[1];
+    npc.rig.root.position.set(px,0,pz);
+    npc.rig.root.rotation.y=index===0?1.25:(index===1?-1.25:Math.PI);
+    npc.route=[[px,pz],[px,pz],[px,pz]];npc.target=1;
+    npc.animator.state="idle";npc.animator.actionTime=0;
+   }
+  });
+ }
  if(cafeHost){
   cafeHost.rig.root.visible=true;
   cafeHost.rig.root.position.set(cafePoi.x-4.3,0,cafePoi.z-4.6);
