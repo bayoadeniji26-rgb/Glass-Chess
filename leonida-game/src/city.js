@@ -258,8 +258,33 @@ function createInterior(THREE,scene,poi,index,physics){
   root.position.set(x,0,z);root.visible=false;scene.add(root);
   poi.interior={x,z,width,depth,service:poi.kind==="cafe"?{x:x+4.3,z:z-4.7}:{x,z:z-depth/2+6},exit:{x:poi.door.x,z:poi.door.z-4,poi},root};
 }
-export function buildCity(THREE,scene,physics){const blockers=[],vaultables=[],poi=[],streetLights=[],renderables=[],palette=[0xd9c3a9,0xc9c9bb,0xa9c3bd,0xe0cdb1,0xc3aeb4,0xb8ccd3,0xe3bea1,0xb5a894,0x9fb3aa];const windowMats=[mat(THREE,0x4c7883,.24,.22),new THREE.MeshStandardMaterial({color:0x9cc4c3,roughness:.22,metalness:.18,emissive:0x14272a}),new THREE.MeshStandardMaterial({color:0xffce92,roughness:.26,emissive:0x70451b,emissiveIntensity:.28})];const road=mat(THREE,0x343b43,.94),roadWarm=mat(THREE,0x4b4645,.94),sidewalk=mat(THREE,0xb9b3a7),line=mat(THREE,0xe6d79f);const ground=new THREE.Mesh(new THREE.PlaneGeometry(620,620),mat(THREE,0x8c9b7d));ground.receiveShadow=true;ground.rotation.x=-Math.PI/2;ground.position.y=-.16;scene.add(ground);const streetCenters=[];for(let n=-3;n<=3;n++)streetCenters.push(n*80);for(const c of streetCenters){box(THREE,scene,620,.18,18,road,0,-.06,c);box(THREE,scene,18,.18,620,roadWarm,c,-.055,0);box(THREE,scene,620,.12,5,sidewalk,0,.02,c-12);box(THREE,scene,620,.12,5,sidewalk,0,.02,c+12);box(THREE,scene,5,.12,620,sidewalk,c-12,.02,0);box(THREE,scene,5,.12,620,sidewalk,c+12,.02,0);for(let t=-295;t<300;t+=24){box(THREE,scene,8,.03,.22,line,t,.045,c);box(THREE,scene,.22,.03,8,line,c,.045,t);}}box(THREE,scene,48,.22,620,mat(THREE,0xd8c49c),205,-.06,0);const water=new THREE.Mesh(new THREE.PlaneGeometry(190,620),new THREE.MeshStandardMaterial({color:0x287e91,roughness:.23,metalness:.16}));water.rotation.x=-Math.PI/2;water.position.set(324,-.22,0);scene.add(water);for(let z=-240;z<=240;z+=40)box(THREE,scene,170,.025,.6,new THREE.MeshBasicMaterial({color:0x8fd3d0}),315,-.16,z);for(let z=-100;z<=100;z+=45){box(THREE,scene,48,.7,8,mat(THREE,0x967451),235,.28,z);for(let x=215;x<=254;x+=13)box(THREE,scene,.65,1.3,.65,mat(THREE,0x76573b),x,.65,z+4);}let seed=931517;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};function building(x,z,w,d,h,index,name,signColor,enterable=false){
-  const group=new THREE.Group(),base=mat(THREE,palette[index%palette.length]),glass=windowMats[index%windowMats.length];
+export function buildCity(THREE,scene,physics){const blockers=[],vaultables=[],poi=[],streetLights=[],renderables=[],palette=[0xd9c3a9,0xc9c9bb,0xa9c3bd,0xe0cdb1,0xc3aeb4,0xb8ccd3,0xe3bea1,0xb5a894,0x9fb3aa];const windowMats=[mat(THREE,0x4c7883,.24,.22),new THREE.MeshStandardMaterial({color:0x9cc4c3,roughness:.22,metalness:.18,emissive:0x14272a}),new THREE.MeshStandardMaterial({color:0xffce92,roughness:.26,emissive:0x70451b,emissiveIntensity:.28})];const road=mat(THREE,0x343b43,.94),roadWarm=road,sidewalk=mat(THREE,0xb9b3a7),line=mat(THREE,0xe6d79f);const ground=new THREE.Mesh(new THREE.PlaneGeometry(620,620),mat(THREE,0x8c9b7d));ground.receiveShadow=true;ground.rotation.x=-Math.PI/2;ground.position.y=-.16;scene.add(ground);
+ const streetCenters=[];for(let n=-3;n<=3;n++)streetCenters.push(n*80);
+ const roadHalfWidth=9,clearRanges=[];let rangeCursor=-310;
+ for(const cross of streetCenters){const rangeEnd=cross-roadHalfWidth;if(rangeEnd>rangeCursor)clearRanges.push([rangeCursor,rangeEnd]);rangeCursor=cross+roadHalfWidth;}
+ if(rangeCursor<310)clearRanges.push([rangeCursor,310]);
+ const promenade=mat(THREE,0xc7b99e,.92),curb=mat(THREE,0x8c918e,.9);
+ for(const c of streetCenters){
+  box(THREE,scene,620,.18,18,road,0,-.06,c);
+  box(THREE,scene,18,.18,620,road,c,-.055,0);
+  for(const [from,to] of clearRanges){
+   const length=to-from,mid=(from+to)/2;
+   for(const side of [-1,1]){
+    box(THREE,scene,length,.14,5,sidewalk,mid,.02,c+side*12);
+    box(THREE,scene,length,.18,.35,curb,mid,.045,c+side*9.32);
+    box(THREE,scene,5,.14,length,sidewalk,c+side*12,.02,mid);
+    box(THREE,scene,.35,.18,length,curb,c+side*9.32,.045,mid);
+   }
+  }
+  for(let t=-295;t<300;t+=24){
+   if(streetCenters.some(cross=>Math.abs(t-cross)<12))continue;
+   box(THREE,scene,8,.025,.2,line,t,.045,c);
+   box(THREE,scene,.2,.025,8,line,c,.045,t);
+  }
+ }
+ for(const [from,to] of clearRanges){const length=to-from,mid=(from+to)/2;box(THREE,scene,34,.16,length,promenade,205,-.075,mid);}
+ const water=new THREE.Mesh(new THREE.PlaneGeometry(190,620),new THREE.MeshStandardMaterial({color:0x287e91,roughness:.23,metalness:.16}));water.rotation.x=-Math.PI/2;water.position.set(324,-.22,0);scene.add(water);for(let z=-240;z<=240;z+=40)box(THREE,scene,170,.025,.6,new THREE.MeshBasicMaterial({color:0x8fd3d0}),315,-.16,z);for(let z=-100;z<=100;z+=45){box(THREE,scene,48,.7,8,mat(THREE,0x967451),235,.28,z);for(let x=215;x<=254;x+=13)box(THREE,scene,.65,1.3,.65,mat(THREE,0x76573b),x,.65,z+4);}let seed=931517;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};function building(x,z,w,d,h,index,name,signColor,enterable=false){
+  const group=new THREE.Group(),base=mat(THREE,palette[index%palette.length]),glass=windowMats[index%windowMats.length],frontWallParts=[];
   const doorWidth=4.5,doorHeight=4.8;
   const structurePart=(bw,bh,bd,lx,ly,lz)=>{
     const piece=box(THREE,group,bw,bh,bd,base,lx,ly,lz);
@@ -273,9 +298,9 @@ export function buildCity(THREE,scene,physics){const blockers=[],vaultables=[],p
     structurePart(wall,h,d,w/2-wall/2,h/2,0);
     structurePart(w-2*wall,h,wall,0,h/2,-d/2+wall/2);
     const wingWidth=(w-doorWidth)/2;
-    structurePart(wingWidth,h,wall,-(doorWidth/2+wingWidth/2),h/2,frontZ);
-    structurePart(wingWidth,h,wall,doorWidth/2+wingWidth/2,h/2,frontZ);
-    structurePart(doorWidth,h-doorHeight,wall,0,(h+doorHeight)/2,frontZ);
+    frontWallParts.push(structurePart(wingWidth,h,wall,-(doorWidth/2+wingWidth/2),h/2,frontZ));
+    frontWallParts.push(structurePart(wingWidth,h,wall,doorWidth/2+wingWidth/2,h/2,frontZ));
+    frontWallParts.push(structurePart(doorWidth,h-doorHeight,wall,0,(h+doorHeight)/2,frontZ));
   }else{
     const body=box(THREE,group,w,h,d,base,0,h/2,0);
     body.castShadow=true;body.receiveShadow=true;
@@ -320,8 +345,9 @@ export function buildCity(THREE,scene,physics){const blockers=[],vaultables=[],p
     leftDoor.position.set(-2.18,0,d/2+.16);rightDoor.position.set(2.18,0,d/2+.16);
     const leftPanel=box(THREE,leftDoor,1.95,4.25,.12,openDoorGlass,.96,2.16,0);
     const rightPanel=box(THREE,rightDoor,1.95,4.25,.12,openDoorGlass,-.96,2.16,0);
-    leftDoor.rotation.y=-.72;rightDoor.rotation.y=.72;
+    leftDoor.rotation.y=0;rightDoor.rotation.y=0;
     group.add(leftDoor,rightDoor);
+    group.userData.doorPanels=[{object:leftDoor,openAngle:-.82},{object:rightDoor,openAngle:.82}];
     for(const doorSide of [-1,1])box(THREE,group,.08,.2,.08,frame,doorSide*1.3,2.1,d/2+.32);
     const storefront=mat(THREE,0x9cb9b7,.18,.3),darkTrim=mat(THREE,0x42545b,.48,.32),lampMat=new THREE.MeshStandardMaterial({color:0xf1d49c,emissive:0xc58a4b,emissiveIntensity:.52,roughness:.34});
     for(const side of [-1,1]){
@@ -368,7 +394,7 @@ export function buildCity(THREE,scene,physics){const blockers=[],vaultables=[],p
     for(let arm=0;arm<2;arm++)box(THREE,group,1.15,.07,.07,rooftopMetal,0,h+2.25+arm*.6,0);
   }
   if(name)makeSign(THREE,group,name,0,enterable?5.65:2.55,d/2+.2,signColor||"#efca8c");
-  group.position.set(x,0,z);group.userData.drawDistance=h>48?260:210;renderables.push(group);scene.add(group);
+  group.position.set(x,0,z);group.userData.frontWallParts=frontWallParts;group.userData.drawDistance=h>48?260:210;renderables.push(group);scene.add(group);
   blockers.push({x,z,halfX:w/2+.7,halfZ:d/2+.7});
   return group;
 }const shops=[
@@ -428,4 +454,4 @@ for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
     }
   }
 }
-enterables.forEach((item,i)=>createInterior(THREE,scene,item,i,physics));const trees=[];for(let x=-220;x<=180;x+=40)for(let z=-220;z<=180;z+=80){if(Math.abs(x)<22&&Math.abs(z)<28)continue;const tree=addPalm(THREE,scene,x+12,z+18,.68+random()*.2);tree.userData.drawDistance=140;renderables.push(tree);trees.push(tree);}for(let x=-200;x<=200;x+=80)for(let z=-200;z<=200;z+=80){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.14,6,8),mat(THREE,0x465158));pole.position.set(x+13,3,z+13);scene.add(pole);const arm=box(THREE,scene,1.6,.12,.12,mat(THREE,0x59666a),x+13,5.8,z+13);const bulb=new THREE.PointLight(0xffd596,0,20);bulb.position.set(x+13.8,5.65,z+13);scene.add(bulb);bulb.userData.streetLamp=true;streetLights.push(bulb);}function makeVault(x,z,w,d){box(THREE,scene,w,.85,d,mat(THREE,0x998b79),x,.43,z);physics.addStaticBox(x,.42,z,w/2,.42,d/2);blockers.push({x,z,halfX:w/2,halfZ:d/2});vaultables.push({x,z,halfX:w/2,halfZ:d/2});}makeVault(15,16,4.6,.6);makeVault(-14,-15,4.6,.6);makeVault(65,14,4.4,.6);return{blockers,vaultables,poi,enterables,trees,streetLights,streetCenters,renderables,waterStartX:286,worldRadius:290,spawn:{x:-8,z:8},carSpawn:{x:-3,z:10,yaw:0},storyMarker:{x:165,z:-75},playerStart:{x:-8,z:8}};}
+enterables.forEach((item,i)=>createInterior(THREE,scene,item,i,physics));const trees=[];for(let x=-220;x<=180;x+=40)for(let z=-220;z<=180;z+=80){if(Math.abs(x)<22&&Math.abs(z)<28)continue;const tree=addPalm(THREE,scene,x+12,z+18,.68+random()*.2);tree.userData.drawDistance=140;renderables.push(tree);trees.push(tree);}for(let x=-200;x<=200;x+=80)for(let z=-200;z<=200;z+=80){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.14,6,8),mat(THREE,0x465158));pole.position.set(x+13,3,z+13);scene.add(pole);const arm=box(THREE,scene,1.6,.12,.12,mat(THREE,0x59666a),x+13,5.8,z+13);const bulb=new THREE.PointLight(0xffd596,0,20);bulb.position.set(x+13.8,5.65,z+13);scene.add(bulb);bulb.userData.streetLamp=true;streetLights.push(bulb);}function makeVault(x,z,w,d){box(THREE,scene,w,.85,d,mat(THREE,0x998b79),x,.43,z);physics.addStaticBox(x,.42,z,w/2,.42,d/2);blockers.push({x,z,halfX:w/2,halfZ:d/2});vaultables.push({x,z,halfX:w/2,halfZ:d/2});}makeVault(15,16,4.6,.6);makeVault(-14,-15,4.6,.6);makeVault(65,14,4.4,.6);return{blockers,vaultables,poi,enterables,trees,streetLights,streetCenters,renderables,waterStartX:286,worldRadius:290,spawn:{x:-8,z:8},carSpawn:{x:0,z:.5,yaw:0},storyMarker:{x:165,z:-75},playerStart:{x:-8,z:8}};}
