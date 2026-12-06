@@ -1,7 +1,17 @@
 const mat=(THREE,color,roughness=0.82,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 function box(THREE,parent,w,h,d,material,x,y,z){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);parent.add(mesh);return mesh;}
-function labelTexture(text,accent="#f0c27c"){const canvas=document.createElement("canvas");canvas.width=512;canvas.height=128;const ctx=canvas.getContext("2d");ctx.fillStyle="#12232d";ctx.fillRect(0,0,512,128);ctx.fillStyle=accent;ctx.fillRect(0,0,12,128);ctx.fillStyle="#fff7e9";ctx.font="900 36px Arial";ctx.textAlign="center";ctx.fillText(text.toUpperCase(),270,78);return new THREE.CanvasTexture(canvas);}
-function makeSign(THREE,parent,text,x,y,z,color){const texture=labelTexture(text,color);const sign=new THREE.Mesh(new THREE.PlaneGeometry(7.4,1.85),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));sign.position.set(x,y,z);parent.add(sign);}
+function labelTexture(THREE,text,accent="#f0c27c"){
+ const canvas=document.createElement("canvas");canvas.width=768;canvas.height=160;
+ const ctx=canvas.getContext("2d");ctx.fillStyle="#12232d";ctx.fillRect(0,0,768,160);
+ ctx.fillStyle=accent;ctx.fillRect(0,0,14,160);ctx.fillStyle="#fff7e9";
+ const size=text.length>28?25:(text.length>20?31:39);
+ ctx.font="900 "+size+"px Arial";ctx.textAlign="center";ctx.textBaseline="middle";
+ ctx.fillText(String(text).toUpperCase(),393,83,720);
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+ texture.anisotropy=4;texture.generateMipmaps=false;texture.minFilter=THREE.LinearFilter;
+ return texture;
+}
+function makeSign(THREE,parent,text,x,y,z,color){const texture=labelTexture(THREE,text,color);const sign=new THREE.Mesh(new THREE.PlaneGeometry(7.4,1.85),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,toneMapped:false}));sign.position.set(x,y,z+.045);sign.renderOrder=3;sign.userData.cameraIgnore=true;parent.add(sign);}
 function addPalm(THREE,scene,x,z,scale=1){const group=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18*scale,.29*scale,6.2*scale,9),mat(THREE,0x806046));trunk.position.y=3.1*scale;group.add(trunk);for(let i=0;i<8;i++){const angle=Math.PI*2*i/8;const leaf=new THREE.Mesh(new THREE.ConeGeometry(.8*scale,5.8*scale,6),mat(THREE,i%2?0x277650:0x39885c));leaf.position.set(Math.sin(angle)*1.5*scale,5.8*scale,Math.cos(angle)*1.5*scale);leaf.rotation.z=Math.cos(angle)*.86;leaf.rotation.x=Math.sin(angle)*.86;group.add(leaf);}group.position.set(x,0,z);scene.add(group);return group;}
 function createInterior(THREE,scene,poi,index,physics){
   const root=new THREE.Group(),x=poi.x,z=poi.z;
@@ -20,12 +30,6 @@ function createInterior(THREE,scene,poi,index,physics){
   box(THREE,root,wing,roomHeight,.45,wall,-(entranceWidth/2+wing/2),roomHeight/2,frontWallZ);
   box(THREE,root,wing,roomHeight,.45,wall,entranceWidth/2+wing/2,roomHeight/2,frontWallZ);
   box(THREE,root,entranceWidth,roomHeight-4.8,.45,wall,0,(roomHeight+4.8)/2,frontWallZ);
-  physics.addStaticBox(x,roomHeight/2,z-depth/2+.225,width/2,roomHeight/2,.225);
-  physics.addStaticBox(x-width/2+.225,roomHeight/2,z,.225,roomHeight/2,depth/2);
-  physics.addStaticBox(x+width/2-.225,roomHeight/2,z,.225,roomHeight/2,depth/2);
-  physics.addStaticBox(x-(entranceWidth/2+wing/2),roomHeight/2,z+frontWallZ,wing/2,roomHeight/2,.225);
-  physics.addStaticBox(x+(entranceWidth/2+wing/2),roomHeight/2,z+frontWallZ,wing/2,roomHeight/2,.225);
-  physics.addStaticBox(x,roomHeight-((roomHeight-4.8)/2),z+frontWallZ,entranceWidth/2,(roomHeight-4.8)/2,.225);
   box(THREE,root,width,.22,depth,wall,0,roomHeight+.11,0);
   const lamp=new THREE.PointLight(0xffd89a,16,32);
   lamp.position.set(0,5.8,0);root.add(lamp);
@@ -291,12 +295,14 @@ export function buildCity(THREE,scene,physics){const blockers=[],vaultables=[],p
   }
  }
  const water=new THREE.Mesh(new THREE.PlaneGeometry(190,620),new THREE.MeshStandardMaterial({color:0x287e91,roughness:.23,metalness:.16}));water.rotation.x=-Math.PI/2;water.position.set(324,-.22,0);scene.add(water);for(let z=-240;z<=240;z+=40)box(THREE,scene,170,.025,.6,new THREE.MeshBasicMaterial({color:0x8fd3d0}),315,-.16,z);for(let z=-100;z<=100;z+=45){box(THREE,scene,48,.7,8,mat(THREE,0x967451),235,.28,z);for(let x=215;x<=254;x+=13)box(THREE,scene,.65,1.3,.65,mat(THREE,0x76573b),x,.65,z+4);}let seed=931517;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};function building(x,z,w,d,h,index,name,signColor,enterable=false){
-  const group=new THREE.Group(),base=mat(THREE,palette[index%palette.length]),glass=windowMats[index%windowMats.length],frontWallParts=[];
+  const group=new THREE.Group(),base=mat(THREE,palette[index%palette.length]),glass=windowMats[index%windowMats.length],frontWallParts=[],frontWallBodies=[];
   const doorWidth=4.5,doorHeight=4.8;
-  const structurePart=(bw,bh,bd,lx,ly,lz)=>{
+  const structurePart=(bw,bh,bd,lx,ly,lz,front=false)=>{
     const piece=box(THREE,group,bw,bh,bd,base,lx,ly,lz);
     piece.castShadow=true;piece.receiveShadow=true;
-    physics.addStaticBox(x+lx,ly,z+lz,bw/2,bh/2,bd/2);
+    const body=physics.addStaticBox(x+lx,ly,z+lz,bw/2,bh/2,bd/2);
+    piece.userData.physicsBody=body;
+    if(front)frontWallBodies.push(body);
     return piece;
   };
   if(enterable){
@@ -305,9 +311,9 @@ export function buildCity(THREE,scene,physics){const blockers=[],vaultables=[],p
     structurePart(wall,h,d,w/2-wall/2,h/2,0);
     structurePart(w-2*wall,h,wall,0,h/2,-d/2+wall/2);
     const wingWidth=(w-doorWidth)/2;
-    frontWallParts.push(structurePart(wingWidth,h,wall,-(doorWidth/2+wingWidth/2),h/2,frontZ));
-    frontWallParts.push(structurePart(wingWidth,h,wall,doorWidth/2+wingWidth/2,h/2,frontZ));
-    frontWallParts.push(structurePart(doorWidth,h-doorHeight,wall,0,(h+doorHeight)/2,frontZ));
+    frontWallParts.push(structurePart(wingWidth,h,wall,-(doorWidth/2+wingWidth/2),h/2,frontZ,true));
+    frontWallParts.push(structurePart(wingWidth,h,wall,doorWidth/2+wingWidth/2,h/2,frontZ,true));
+    frontWallParts.push(structurePart(doorWidth,h-doorHeight,wall,0,(h+doorHeight)/2,frontZ,true));
   }else{
     const body=box(THREE,group,w,h,d,base,0,h/2,0);
     body.castShadow=true;body.receiveShadow=true;
@@ -401,7 +407,7 @@ export function buildCity(THREE,scene,physics){const blockers=[],vaultables=[],p
     for(let arm=0;arm<2;arm++)box(THREE,group,1.15,.07,.07,rooftopMetal,0,h+2.25+arm*.6,0);
   }
   if(name)makeSign(THREE,group,name,0,enterable?5.65:2.55,d/2+.2,signColor||"#efca8c");
-  group.position.set(x,0,z);group.userData.frontWallParts=frontWallParts;group.userData.drawDistance=h>48?260:210;renderables.push(group);scene.add(group);
+  group.position.set(x,0,z);group.userData.frontWallParts=frontWallParts;group.userData.frontWallBodies=frontWallBodies;group.userData.physicsWallsOpen=false;group.userData.drawDistance=h>48?260:210;renderables.push(group);scene.add(group);
   blockers.push({x,z,halfX:w/2+.7,halfZ:d/2+.7});
   return group;
 }const shops=[
