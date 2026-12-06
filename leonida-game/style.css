@@ -200,3 +200,41 @@ body{padding:0!important;min-height:100vh;min-height:100dvh}
  .mission-card,.gps-card{top:8px}
  .dialogue-panel{bottom:42px}
 }
+
+
+/* Original animated loading tableau: moving coast, skyline and road traffic. */
+.loading-motion-layer{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none;contain:paint}
+.loading-cloud{position:absolute;width:clamp(130px,20vw,260px);height:42px;border-radius:50%;background:linear-gradient(180deg,#f6d5c0aa,#f3bba055);filter:blur(1.5px);opacity:.28}
+.loading-cloud::before,.loading-cloud::after{content:"";position:absolute;bottom:3px;border-radius:50%;background:inherit}
+.loading-cloud::before{left:18%;width:42%;height:52px}
+.loading-cloud::after{right:14%;width:36%;height:36px}
+.cloud-one{top:28%;left:-24%;animation:cloudDrift 38s linear infinite}
+.cloud-two{top:40%;left:-30%;opacity:.16;transform:scale(.68);animation:cloudDrift 55s linear infinite 8s}
+.intro-sun{animation:sunBreathe 9s ease-in-out infinite}
+.skyline-back{animation:skylineDrift 34s ease-in-out infinite alternate}
+.skyline-front{animation:skylineDrift 25s ease-in-out infinite alternate-reverse}
+.intro-palm i{rotate:0deg;animation:palmSway 3.6s ease-in-out infinite alternate}
+.intro-palm i:nth-child(2){animation-delay:-.7s}.intro-palm i:nth-child(3){animation-delay:-1.2s}.intro-palm i:nth-child(4){animation-delay:-1.8s}.intro-palm i:nth-child(5){animation-delay:-2.4s}
+.loading-road{position:absolute;left:-8%;right:-8%;bottom:25%;height:clamp(45px,8vw,90px);transform:perspective(240px) rotateX(12deg);background:linear-gradient(180deg,#1c2836bb,#0b141fd9);border-top:2px solid #e5b99855;border-bottom:2px solid #e5b99833;box-shadow:0 0 38px #0a142a66}
+.loading-road::after{content:"";position:absolute;left:0;right:0;top:48%;height:2px;background:repeating-linear-gradient(90deg,#e9d5b1bb 0 44px,transparent 44px 92px);animation:roadDash 1.8s linear infinite}
+.loading-car{position:absolute;z-index:2;bottom:calc(25% + 17px);width:88px;height:23px;border-radius:12px 18px 6px 6px;background:linear-gradient(180deg,#e5c5a0,#7d6264 72%,#212934 73%);box-shadow:0 8px 16px #03071088;opacity:.82}
+.loading-car::before{content:"";position:absolute;left:21px;top:-13px;width:44px;height:17px;border-radius:13px 14px 2px 2px;background:linear-gradient(135deg,#90aeb2,#314b60 70%);border:2px solid #c9b8a0}
+.loading-car::after{content:"";position:absolute;left:13px;bottom:-6px;width:13px;height:13px;border:3px solid #1a2028;border-radius:50%;background:#94a0a0;box-shadow:49px 0 0 -3px #1a2028,49px 0 0 0 #94a0a0}
+.car-one{left:-110px;animation:carDrive 13s linear infinite}
+.car-two{right:-120px;bottom:calc(25% + 5px);transform:scale(.72);opacity:.54;animation:carDriveReverse 18s linear infinite 3s}
+.loading-light-streak{position:absolute;top:18%;bottom:17%;left:-35%;width:22%;transform:skewX(-23deg);background:linear-gradient(90deg,transparent,#f7d6bd22,#fff2d044,transparent);filter:blur(7px);animation:lightSweep 12s ease-in-out infinite}
+.loading-track span{position:relative;overflow:hidden}
+.loading-track span::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff88,transparent);transform:translateX(-100%);animation:barGleam 1.7s ease-in-out infinite}
+@keyframes cloudDrift{from{translate:0 0}to{translate:145vw -14px}}
+@keyframes sunBreathe{0%,100%{transform:scale(.98);filter:saturate(.95)}50%{transform:scale(1.035);filter:saturate(1.12)}}
+@keyframes skylineDrift{from{translate:-1.2% 0}to{translate:1.2% -3px}}
+@keyframes palmSway{from{rotate:-5deg}to{rotate:6deg}}
+@keyframes roadDash{from{background-position:0 0}to{background-position:-92px 0}}
+@keyframes carDrive{from{translate:0 0}to{translate:calc(100vw + 240px) 0}}
+@keyframes carDriveReverse{from{translate:0 0}to{translate:calc(-100vw - 240px) 0}}
+@keyframes lightSweep{0%,15%{left:-35%;opacity:0}35%{opacity:.9}70%,100%{left:125%;opacity:0}}
+@keyframes barGleam{to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){
+ .loading-cloud,.intro-sun,.skyline-back,.skyline-front,.intro-palm i,.loading-road::after,.loading-car,.loading-light-streak,.loading-track span::after{animation:none!important}
+ .loading-cloud{left:58%;opacity:.12}.loading-car{opacity:.15}
+}
