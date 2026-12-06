@@ -82,20 +82,39 @@ trafficSpecs.forEach((spec,index)=>{
  const config=spec.axis==="x"?{x:spec.along,z:spec.lane,yaw:spec.yaw}:{x:spec.lane,z:spec.along,yaw:spec.yaw};
  trafficCars.push(buildTrafficCar(index,{...config,...spec}));
 });
+function buildTrafficSignal(x,z,yaw){
+ const root=new THREE.Group(),poleMat=new THREE.MeshStandardMaterial({color:0x30383a,roughness:.76,metalness:.26}),caseMat=new THREE.MeshStandardMaterial({color:0x151b1d,roughness:.6,metalness:.22});
+ const post=new THREE.Mesh(new THREE.CylinderGeometry(.075,.11,4.2,8),poleMat);post.position.y=2.1;root.add(post);
+ const head=new THREE.Mesh(new THREE.BoxGeometry(.62,1.55,.48),caseMat);head.position.set(0,4.05,0);root.add(head);
+ const makeLamp=(color,y)=>{const material=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.07,roughness:.25});const bulb=new THREE.Mesh(new THREE.SphereGeometry(.175,12,10),material);bulb.position.set(0,y,.26);root.add(bulb);return material;};
+ const lights={red:makeLamp(0xff342b,4.5),yellow:makeLamp(0xffc13d,4.05),green:makeLamp(0x37d77b,3.6)};
+ root.position.set(x,0,z);root.rotation.y=yaw;scene.add(root);return lights;
+}
+const signalPosition={x:mainColumn,z:mainRow};
+const horizontalSignal=buildTrafficSignal(signalPosition.x+10.5,signalPosition.z-10.5,Math.PI/2);
+const verticalSignal=buildTrafficSignal(signalPosition.x-10.5,signalPosition.z+10.5,0);
+function updateTrafficSignals(time){
+ const phase=(time*.34)%8;
+ const horizontalState=phase<3.15?"green":(phase<3.55?"yellow":"red");
+ const verticalState=phase<3.55?"red":(phase<7.15?"green":"yellow");
+ const illuminate=(signal,state)=>{
+  signal.red.emissiveIntensity=state==="red"?1.8:.07;
+  signal.yellow.emissiveIntensity=state==="yellow"?1.8:.07;
+  signal.green.emissiveIntensity=state==="green"?1.8:.07;
+ };
+ illuminate(horizontalSignal,horizontalState);illuminate(verticalSignal,verticalState);
+}
 function updateTraffic(dt,time){
- const limit=city.worldRadius||290,centres=roadRows;
+ updateTrafficSignals(time);
+ const limit=city.worldRadius||290;
  for(const car of trafficCars){
   const pos=car.spec.axis==="x"?car.root.position.x:car.root.position.z;
-  let nearest=Infinity,nearestIndex=0;
-  for(let i=0;i<centres.length;i++){
-   const ahead=(centres[i]-pos)*car.spec.direction;
-   if(ahead>=0&&ahead<nearest){nearest=ahead;nearestIndex=i;}
-  }
+  const crossing=car.spec.axis==="x"?mainColumn:mainRow;
+  const ahead=(crossing-pos)*car.spec.direction;
+  const phase=(time*.34)%8;
+  const red=car.spec.axis==="x"?(phase>=3.15):(phase<3.55||phase>=7.15);
   let target=car.cruiseSpeed;
-  if(nearest<19){
-   const signalPhase=((time*.34+nearestIndex*1.85+car.phase)%8+8)%8;
-   if(signalPhase<3.25)target*=THREE.MathUtils.clamp((nearest-4)/15,0,1);
-  }
+  if(ahead>0&&ahead<20&&red)target*=THREE.MathUtils.clamp((ahead-4)/16,0,1);
   const previous=car.speed;
   car.speed=THREE.MathUtils.lerp(car.speed,target,1-Math.exp(-dt*2.4));
   const distance=car.speed*dt*car.spec.direction;
