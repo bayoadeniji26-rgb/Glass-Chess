@@ -143,11 +143,11 @@ function restoreCafeGameplay(){
  player.body.position.y=Math.max(.94,player.body.position.y||.94);
  player.body.velocity.set(0,0,0);
  player.body.wakeUp();
- player.rig.root.position.set(player.body.position.x,Math.max(0,player.body.position.y-.86),player.body.position.z);
+ player.rig.root.position.set(player.body.position.x,0,player.body.position.z);
  player.rig.root.rotation.y=Number.isFinite(player.rig.root.rotation.y)?player.rig.root.rotation.y:0;
  cameraYaw=player.rig.root.rotation.y;
  cameraPitch=.12;
- cameraDistance=8.4;
+ cameraDistance=9.4;
  $("dialogue-panel").classList.add("hidden");
  $("pause-overlay").classList.add("hidden");
  setCinematic(false,false);
