@@ -71,7 +71,7 @@ export async function createEngine(canvas) {
     throw new Error("The browser created a graphics context, but Three.js could not use it: " + error.message);
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 0.88));
   renderer.setSize(canvas.clientWidth || 960, canvas.clientHeight || 540, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
