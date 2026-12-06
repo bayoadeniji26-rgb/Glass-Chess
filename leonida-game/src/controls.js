@@ -212,7 +212,7 @@ export class PlayerController{
   }
   if(this.move.lengthSq()>.001)this.rig.root.rotation.y=Math.atan2(-this.move.x,-this.move.z);
   if(this.isSwimming)this.animator.locomotion("swim");
-  else if(crouch)this.animator.locomotion("crouch");
+  else if(crouch)this.animator.locomotion(this.move.lengthSq()>.01?"crouchWalk":"crouch");
   else if(this.move.lengthSq()>.01)this.animator.locomotion(sprint?"run":(maxSpeed>4.2?"jog":"walk"));
   else this.animator.locomotion("idle");
   this.rig.root.position.set(this.body.position.x,0,this.body.position.z);
