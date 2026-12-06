@@ -99,6 +99,7 @@ function prepareCafeStart(){
  player.inVehicle=false;
  player.vehicle.speed=0;
  player.vehicle.root.position.set(cafePoi.x+33,0,cafePoi.z+22);
+ cinematicVehicleLast=null;
  player.vehicle.root.rotation.y=0;player.vehicle.yaw=0;player.vehicle.root.visible=true;
  player.vehicle.paint.color.setHex(0x357d86);
  player.setCharacter(lucia.rig,lucia.animator);
