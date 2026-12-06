@@ -10,23 +10,23 @@ function makeVehicle(THREE,scene,spawn){
  const tailLamp=new THREE.MeshStandardMaterial({color:0x9b2826,emissive:0xff2419,emissiveIntensity:.32,roughness:.28});
  const brakeLamp=new THREE.MeshStandardMaterial({color:0xcf2921,emissive:0xff1c10,emissiveIntensity:.5,roughness:.25});
  function part(parent,geometry,material,x,y,z){const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);parent.add(mesh);return mesh;}
- function extrudedProfile(shape,depth,z,material){
-  const geometry=new THREE.ExtrudeGeometry(shape,{depth,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:.055,bevelThickness:.055,curveSegments:8});
-  geometry.translate(0,0,z);geometry.computeVertexNormals();
+ function extrudedSideProfile(shape,width,material){
+  const geometry=new THREE.ExtrudeGeometry(shape,{depth:width,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:.045,bevelThickness:.045,curveSegments:8});
+  geometry.rotateY(Math.PI/2);geometry.translate(-width/2,0,0);geometry.computeVertexNormals();
   const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=true;mesh.receiveShadow=true;chassis.add(mesh);return mesh;
  }
  const bodyShape=new THREE.Shape();
- bodyShape.moveTo(-1.02,.34);bodyShape.lineTo(1.02,.34);bodyShape.lineTo(1.1,.58);bodyShape.lineTo(1.08,.88);
- bodyShape.quadraticCurveTo(1.05,1.12,.78,1.14);bodyShape.lineTo(-.78,1.14);
- bodyShape.quadraticCurveTo(-1.05,1.1,-1.08,.87);bodyShape.lineTo(-1.1,.58);bodyShape.closePath();
- extrudedProfile(bodyShape,4.55,-2.275,paint);
- part(chassis,new THREE.BoxGeometry(1.65,.1,1.08),paint,0,1.08,-1.56);
- part(chassis,new THREE.BoxGeometry(1.7,.1,.82),paint,0,1.04,1.65);
+ bodyShape.moveTo(-2.3,.32);bodyShape.lineTo(2.3,.32);bodyShape.lineTo(2.28,.68);
+ bodyShape.quadraticCurveTo(2.2,1.02,1.82,1.05);bodyShape.lineTo(-1.72,1.05);
+ bodyShape.quadraticCurveTo(-2.2,1.01,-2.28,.68);bodyShape.closePath();
+ extrudedSideProfile(bodyShape,2.12,paint);
+ part(chassis,new THREE.BoxGeometry(1.65,.09,1.05),paint,0,1.06,-1.55);
+ part(chassis,new THREE.BoxGeometry(1.68,.09,.76),paint,0,1.05,1.67);
  const cabinShape=new THREE.Shape();
- cabinShape.moveTo(-.82,1.06);cabinShape.lineTo(.82,1.06);cabinShape.lineTo(.68,1.7);
- cabinShape.quadraticCurveTo(.63,1.88,.42,1.9);cabinShape.lineTo(-.42,1.9);
- cabinShape.quadraticCurveTo(-.63,1.88,-.68,1.7);cabinShape.closePath();
- extrudedProfile(cabinShape,2.42,-1.17,glass);
+ cabinShape.moveTo(-1.22,1.02);cabinShape.lineTo(-1.02,1.62);
+ cabinShape.quadraticCurveTo(-.94,1.77,-.72,1.78);cabinShape.lineTo(.56,1.78);
+ cabinShape.quadraticCurveTo(.76,1.76,.87,1.55);cabinShape.lineTo(1.12,1.02);cabinShape.closePath();
+ extrudedSideProfile(cabinShape,1.78,glass);
  part(chassis,new THREE.BoxGeometry(1.05,.09,1.3),paint,0,1.89,-.03);
  const windshield=part(chassis,new THREE.PlaneGeometry(1.48,.63),glass,0,1.47,-1.205);windshield.rotation.x=-.24;
  const rearGlass=part(chassis,new THREE.PlaneGeometry(1.42,.55),glass,0,1.47,1.19);rearGlass.rotation.x=.24;
