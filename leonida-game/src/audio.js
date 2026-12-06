@@ -20,7 +20,7 @@ export class AmbientAudio {
     try{
       this.context=new Context();
       this.master=this.context.createGain();
-      this.master.gain.value=.075;
+      this.master.gain.value=.16;
       this.master.connect(this.context.destination);
       const now=this.context.currentTime;
       const notes=[110,164.81,220];
@@ -32,7 +32,7 @@ export class AmbientAudio {
         osc.frequency.value=frequency;
         filter.type="lowpass";
         filter.frequency.value=560;
-        gain.gain.value=[.075,.035,.018][index];
+        gain.gain.value=[.12,.055,.025][index];
         osc.connect(filter);
         filter.connect(gain);
         gain.connect(this.master);
@@ -62,7 +62,7 @@ export class AmbientAudio {
   setEnabled(value){
     this.enabled=!!value;
     if(!this.master||!this.context)return;
-    this.master.gain.setTargetAtTime(this.enabled?.075:0,this.context.currentTime,.2);
+    this.master.gain.setTargetAtTime(this.enabled?.16:0,this.context.currentTime,.2);
     if(this.enabled&&this.context.state==="suspended"){
       this.context.resume().catch(error=>console.warn("Audio resume unavailable:",error));
     }
@@ -76,7 +76,7 @@ export class AmbientAudio {
     osc.type="sine";
     osc.frequency.value=frequency;
     gain.gain.setValueAtTime(.0001,now);
-    gain.gain.exponentialRampToValueAtTime(.035,now+.02);
+    gain.gain.exponentialRampToValueAtTime(.06,now+.02);
     gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
     osc.connect(gain);
     gain.connect(this.master);
