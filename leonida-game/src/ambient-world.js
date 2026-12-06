@@ -138,7 +138,7 @@ function updateTraffic(dt,time,hour=12){
    target*=THREE.MathUtils.clamp((ahead-stoppingMargin)/(20-stoppingMargin),0,1);
   }
   if(isTurnCandidate&&!car.turning&&pos>=mainColumn-7.55&&!red){
-   car.turning=true;car.turnProgress=0;car.turnCenterX=mainColumn-7.55;car.turnCenterZ=mainRow+7.55;
+   car.turning=true;car.turnCenterX=mainColumn-7.55;car.turnCenterZ=mainRow+7.55;car.turnProgress=Math.asin(THREE.MathUtils.clamp((pos-car.turnCenterX)/5,0,1));
   }
   const previous=car.speed;
   car.speed=THREE.MathUtils.lerp(car.speed,target,1-Math.exp(-dt*2.4));
