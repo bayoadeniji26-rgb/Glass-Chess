@@ -2,7 +2,7 @@ const mat=(THREE,color,roughness=0.82,metalness=0)=>new THREE.MeshStandardMateri
 function box(THREE,parent,w,h,d,material,x,y,z){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);parent.add(mesh);return mesh;}
 function labelTexture(text,accent="#f0c27c"){const canvas=document.createElement("canvas");canvas.width=512;canvas.height=128;const ctx=canvas.getContext("2d");ctx.fillStyle="#12232d";ctx.fillRect(0,0,512,128);ctx.fillStyle=accent;ctx.fillRect(0,0,12,128);ctx.fillStyle="#fff7e9";ctx.font="900 36px Arial";ctx.textAlign="center";ctx.fillText(text.toUpperCase(),270,78);return new THREE.CanvasTexture(canvas);}
 function makeSign(THREE,parent,text,x,y,z,color){const texture=labelTexture(text,color);const sign=new THREE.Mesh(new THREE.PlaneGeometry(7.4,1.85),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));sign.position.set(x,y,z);parent.add(sign);}
-function addPalm(THREE,scene,x,z,scale=1){const group=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18*scale,.29*scale,6.2*scale,9),mat(THREE,0x806046));trunk.position.y=3.1*scale;group.add(trunk);for(let i=0;i<8;i++){const angle=Math.PI*2*i/8;const leaf=new THREE.Mesh(new THREE.ConeGeometry(.8*scale,5.8*scale,6),mat(THREE,i%2?0x277650:0x39885c));leaf.position.set(Math.sin(angle)*1.5*scale,5.8*scale,Math.cos(angle)*1.5*scale);leaf.rotation.z=Math.cos(angle)*.86;leaf.rotation.x=Math.sin(angle)*.86;group.add(leaf);}group.position.set(x,0,z);group.userData.drawDistance=h>48?260:210;renderables.push(group);scene.add(group);return group;}
+function addPalm(THREE,scene,x,z,scale=1){const group=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18*scale,.29*scale,6.2*scale,9),mat(THREE,0x806046));trunk.position.y=3.1*scale;group.add(trunk);for(let i=0;i<8;i++){const angle=Math.PI*2*i/8;const leaf=new THREE.Mesh(new THREE.ConeGeometry(.8*scale,5.8*scale,6),mat(THREE,i%2?0x277650:0x39885c));leaf.position.set(Math.sin(angle)*1.5*scale,5.8*scale,Math.cos(angle)*1.5*scale);leaf.rotation.z=Math.cos(angle)*.86;leaf.rotation.x=Math.sin(angle)*.86;group.add(leaf);}group.position.set(x,0,z);scene.add(group);return group;}
 function createInterior(THREE,scene,poi,index,physics){
   const root=new THREE.Group(),x=poi.x,z=poi.z;
   const width=Math.max(14,Math.min(25,(poi.width||32)-4));
@@ -368,7 +368,7 @@ export function buildCity(THREE,scene,physics){const blockers=[],vaultables=[],p
     for(let arm=0;arm<2;arm++)box(THREE,group,1.15,.07,.07,rooftopMetal,0,h+2.25+arm*.6,0);
   }
   if(name)makeSign(THREE,group,name,0,enterable?5.65:2.55,d/2+.2,signColor||"#efca8c");
-  group.position.set(x,0,z);scene.add(group);
+  group.position.set(x,0,z);group.userData.drawDistance=h>48?260:210;renderables.push(group);scene.add(group);
   blockers.push({x,z,halfX:w/2+.7,halfZ:d/2+.7});
   return group;
 }const shops=[
