@@ -78,7 +78,7 @@ function buildTrafficCar(index,spec){
  if(index%3===1)root.scale.set(1.08,1.13,1.05);
  else if(index%3===2)root.scale.set(1.03,.91,1.08);
  root.position.set(spec.x,0,spec.z);root.rotation.y=spec.yaw;scene.add(root);
- return{root,chassis,wheels,paint,tail,headlights:head,spec,cruiseSpeed:spec.speed,speed:spec.speed,phase:spec.phase||0};
+ return{root,chassis,wheels,paint,tail,headlights:head,spec,cruiseSpeed:spec.speed,speed:spec.speed,phase:spec.phase||0,turning:false,turnProgress:0};
 }
 const trafficCars=[];
 const roadRows=city.streetCenters||[-240,-160,-80,0,80,160,240];
@@ -86,8 +86,8 @@ const mainRow=roadRows[2]??-80,mainColumn=roadRows[4]??80;
 const trafficSpecs=[];
 for(const direction of [1,-1]){
  for(let slot=0;slot<3;slot++){
-  const along=direction>0?(-220+slot*195):(220-slot*195);
-  trafficSpecs.push({axis:"x",direction,along,lane:mainRow+(direction>0?2.55:-2.55),yaw:direction>0?-Math.PI/2:Math.PI/2,speed:5.7+slot*.48+Math.random()*.65,phase:slot*2.3+direction*.9});
+  const along=direction>0?(slot===0?38:(-220+slot*195)):(220-slot*195);
+  trafficSpecs.push({axis:"x",direction,along,lane:mainRow+(direction>0?2.55:-2.55),yaw:direction>0?-Math.PI/2:Math.PI/2,speed:5.7+slot*.48+Math.random()*.65,phase:slot*2.3+direction*.9,turnPlan:direction===1&&slot===0?"right":null});
  }
 }
 for(const direction of [1,-1]){
@@ -131,24 +131,51 @@ function updateTraffic(dt,time,hour=12){
   const ahead=(crossing-pos)*car.spec.direction;
   const phase=(time*.34)%8;
   const red=car.spec.axis==="x"?(phase>=3.15):(phase<3.55||phase>=7.15);
+  const isTurnCandidate=car.spec.turnPlan==="right"&&car.spec.axis==="x"&&car.spec.direction===1;
   let target=car.cruiseSpeed;
-  if(ahead>0&&ahead<20&&red)target*=THREE.MathUtils.clamp((ahead-4)/16,0,1);
+  if(ahead>0&&ahead<20&&red){
+   const stoppingMargin=isTurnCandidate?8:4;
+   target*=THREE.MathUtils.clamp((ahead-stoppingMargin)/(20-stoppingMargin),0,1);
+  }
+  if(isTurnCandidate&&!car.turning&&pos>=mainColumn-7.55&&!red){
+   car.turning=true;car.turnProgress=0;car.turnCenterX=mainColumn-7.55;car.turnCenterZ=mainRow+7.55;
+  }
   const previous=car.speed;
   car.speed=THREE.MathUtils.lerp(car.speed,target,1-Math.exp(-dt*2.4));
-  const distance=car.speed*dt*car.spec.direction;
-  if(car.spec.axis==="x"){
-   car.root.position.x+=distance;
-   if(car.root.position.x>limit+8)car.root.position.x=-limit-8;
-   if(car.root.position.x< -limit-8)car.root.position.x=limit+8;
+  const distance=car.speed*dt;
+  if(car.turning){
+   car.turnProgress=Math.min(Math.PI/2,car.turnProgress+distance/5);
+   const angle=car.turnProgress;
+   const radius=5;
+   car.root.position.x=car.turnCenterX+radius*Math.sin(angle);
+   car.root.position.z=car.turnCenterZ-radius*Math.cos(angle);
+   car.root.rotation.y=Math.atan2(-Math.cos(angle),-Math.sin(angle));
+   for(const wheel of car.wheels){
+    wheel.pivot.rotation.x-=distance/.38;
+    if(wheel.front)wheel.pivot.rotation.y=THREE.MathUtils.clamp(.38*(1-angle/(Math.PI/2)),-.42,.42);
+   }
+   if(car.turnProgress>=Math.PI/2-.001){
+    car.turning=false;car.spec.axis="z";car.spec.direction=1;car.spec.lane=mainColumn-2.55;car.spec.along=car.root.position.z;car.spec.turnPlan=null;
+    car.root.position.x=car.spec.lane;car.root.rotation.y=Math.PI;
+    for(const wheel of car.wheels)if(wheel.front)wheel.pivot.rotation.y=0;
+   }
   }else{
-   car.root.position.z+=distance;
-   if(car.root.position.z>limit+8)car.root.position.z=-limit-8;
-   if(car.root.position.z< -limit-8)car.root.position.z=limit+8;
+   const signedDistance=distance*car.spec.direction;
+   if(car.spec.axis==="x"){
+    car.root.position.x+=signedDistance;
+    if(car.root.position.x>limit+8)car.root.position.x=-limit-8;
+    if(car.root.position.x< -limit-8)car.root.position.x=limit+8;
+   }else{
+    car.root.position.z+=signedDistance;
+    if(car.root.position.z>limit+8)car.root.position.z=-limit-8;
+    if(car.root.position.z< -limit-8)car.root.position.z=limit+8;
+   }
+   for(const wheel of car.wheels)wheel.pivot.rotation.x-=signedDistance/.38;
   }
-  for(const wheel of car.wheels)wheel.pivot.rotation.x-=distance/.38;
   const acceleration=(car.speed-previous)/Math.max(dt,.001);
   car.chassis.position.y=Math.sin(time*8+car.phase)*.009;
   car.chassis.rotation.x=THREE.MathUtils.clamp(-acceleration*.002,-.018,.025);
+  car.chassis.rotation.z=car.turning?Math.sin(car.turnProgress)*.025:0;
   car.tail.emissiveIntensity=target<car.cruiseSpeed*.38?.95:.48;
   car.headlights.emissiveIntensity=hour<6.5||hour>19.2?1.5:.06;
  }
