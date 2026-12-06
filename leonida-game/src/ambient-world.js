@@ -59,6 +59,24 @@ function buildTrafficCar(index,spec){
   wheels.push({pivot,front:z<0});
  }
  const roofAntenna=part(chassis,new THREE.CylinderGeometry(.018,.025,.34,6),dark,.52,1.96,.55);roofAntenna.rotation.z=-.12;
+ if(index%4===0){
+  const taxiTop=new THREE.MeshStandardMaterial({color:0xe0b747,roughness:.48,metalness:.08});
+  part(chassis,new THREE.BoxGeometry(.72,.16,.34),taxiTop,0,1.91,-.06);
+  part(chassis,new THREE.BoxGeometry(.44,.045,.23),dark,0,2.015,-.06);
+ }
+ if(index%4===1){
+  part(chassis,new THREE.BoxGeometry(1.25,.08,.14),dark,0,1.78,1.8);
+  for(const side of [-1,1])part(chassis,new THREE.BoxGeometry(.07,.3,.12),dark,side*.48,1.63,1.8);
+ }
+ if(index%4===2){
+  for(const side of [-1,1]){
+   part(chassis,new THREE.BoxGeometry(.055,.12,2.55),chrome,side*.62,1.86,.05);
+   part(chassis,new THREE.BoxGeometry(.08,.06,.16),dark,side*.62,1.78,-1.15);
+   part(chassis,new THREE.BoxGeometry(.08,.06,.16),dark,side*.62,1.78,1.25);
+  }
+ }
+ if(index%3===1)root.scale.set(1.08,1.13,1.05);
+ else if(index%3===2)root.scale.set(1.03,.91,1.08);
  root.position.set(spec.x,0,spec.z);root.rotation.y=spec.yaw;scene.add(root);
  return{root,chassis,wheels,paint,tail,headlights:head,spec,cruiseSpeed:spec.speed,speed:spec.speed,phase:spec.phase||0};
 }
