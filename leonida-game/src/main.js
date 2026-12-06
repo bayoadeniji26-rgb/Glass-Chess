@@ -397,14 +397,14 @@ function interact(){
   const current=player.inInterior,position=player.body.position,service=current.interior.service;
   const serviceDistance=service?Math.hypot(position.x-service.x,position.z-service.z):Infinity;
   const exitDistance=Math.hypot(position.x-current.door.x,position.z-(current.door.z-4));
-  if(exitDistance<8){player.exitInterior();setState("PLAYING");return;}
+  if(exitDistance<8){player.exitInterior();player.rig.root.rotation.y=0;cameraYaw=0;cameraPitch=.14;cameraDistance=12.5;setState("PLAYING");return;}
   const nearby=findNearbyPerson(5.4);if(nearby){startNpcConversation(nearby.person);return;}
   if(current.kind!=="residence"&&serviceDistance<7.5){openStore(current);return;}
   say(current.kind==="residence"?"Walk to the front entrance and press E to exit.":"Walk to the counter or front entrance and press E.");return;
  }
  let nearest=null,dist=999;
  for(const poi of (city.enterables||city.poi)){const distance=Math.hypot(player.body.position.x-poi.door.x,player.body.position.z-poi.door.z);if(distance<dist){dist=distance;nearest=poi;}}
- if(nearest&&dist<11){if(player.enterInterior(nearest)){setState("PLAYING");say("Entering "+nearest.name+". The room is open to explore.");}return;}
+ if(nearest&&dist<11){if(player.enterInterior(nearest)){cameraYaw=0;cameraPitch=.12;cameraDistance=8.4;setState("PLAYING");say("Entering "+nearest.name+". The room is open to explore.");}return;}
  const nearby=findNearbyPerson(4.8);if(nearby){startNpcConversation(nearby.person);return;}
  player.interactVehicle();
 }
