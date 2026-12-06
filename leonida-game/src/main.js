@@ -1,6 +1,6 @@
 import {createEngine} from "./engine.js";
 import {createPhysics} from "./physics.js";
-import {buildCity} from "./city.js";
+import {buildCity} from "./city.js?v=20261206-road-cafe-fix-3";
 import {createCharacter,MicroAnimationController,setRigWireframe} from "./character.js?v=20261206-cafe-controls-2";
 import {PlayerController} from "./controls.js?v=20261206-road-cafe-fix-3";
 import {CutsceneSequencer} from "./cutscene-director.js";
