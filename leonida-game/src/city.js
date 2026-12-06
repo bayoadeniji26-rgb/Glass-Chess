@@ -263,7 +263,7 @@ export function buildCity(THREE,scene,physics){const blockers=[],vaultables=[],p
  const roadHalfWidth=9,clearRanges=[];let rangeCursor=-310;
  for(const cross of streetCenters){const rangeEnd=cross-roadHalfWidth;if(rangeEnd>rangeCursor)clearRanges.push([rangeCursor,rangeEnd]);rangeCursor=cross+roadHalfWidth;}
  if(rangeCursor<310)clearRanges.push([rangeCursor,310]);
- const promenade=mat(THREE,0xc7b99e,.92),curb=mat(THREE,0x8c918e,.9);
+ const promenade=mat(THREE,0xc7b99e,.92),curb=mat(THREE,0x8c918e,.9),crosswalkWhite=mat(THREE,0xe8e4d8,.84);
  for(const c of streetCenters){
   box(THREE,scene,620,.18,18,road,0,-.06,c);
   box(THREE,scene,18,.18,620,road,c,-.055,0);
@@ -283,6 +283,13 @@ export function buildCity(THREE,scene,physics){const blockers=[],vaultables=[],p
   }
  }
  for(const [from,to] of clearRanges){const length=to-from,mid=(from+to)/2;box(THREE,scene,34,.16,length,promenade,205,-.075,mid);}
+ for(const ix of [-80,0,80])for(const iz of [-80,0,80]){
+  for(const direction of [-1,1])for(let stripe=0;stripe<5;stripe++){
+   const offset=direction*(9.7+stripe*.78);
+   box(THREE,scene,13.6,.026,.46,crosswalkWhite,ix,.048,iz+offset);
+   box(THREE,scene,.46,.026,13.6,crosswalkWhite,ix+offset,.048,iz);
+  }
+ }
  const water=new THREE.Mesh(new THREE.PlaneGeometry(190,620),new THREE.MeshStandardMaterial({color:0x287e91,roughness:.23,metalness:.16}));water.rotation.x=-Math.PI/2;water.position.set(324,-.22,0);scene.add(water);for(let z=-240;z<=240;z+=40)box(THREE,scene,170,.025,.6,new THREE.MeshBasicMaterial({color:0x8fd3d0}),315,-.16,z);for(let z=-100;z<=100;z+=45){box(THREE,scene,48,.7,8,mat(THREE,0x967451),235,.28,z);for(let x=215;x<=254;x+=13)box(THREE,scene,.65,1.3,.65,mat(THREE,0x76573b),x,.65,z+4);}let seed=931517;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};function building(x,z,w,d,h,index,name,signColor,enterable=false){
   const group=new THREE.Group(),base=mat(THREE,palette[index%palette.length]),glass=windowMats[index%windowMats.length],frontWallParts=[];
   const doorWidth=4.5,doorHeight=4.8;
