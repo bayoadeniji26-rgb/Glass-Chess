@@ -11,7 +11,7 @@ function buildTrafficCar(index,spec){
  const chrome=new THREE.MeshStandardMaterial({color:0xbec5c1,roughness:.24,metalness:.72});
  const rubber=new THREE.MeshStandardMaterial({color:0x171a1e,roughness:.94});
  const rim=new THREE.MeshStandardMaterial({color:0x9da9a7,roughness:.26,metalness:.78});
- const head=new THREE.MeshBasicMaterial({color:0xffebc8});
+ const head=new THREE.MeshStandardMaterial({color:0xffebc8,emissive:0xffd69a,emissiveIntensity:.06,roughness:.22});
  const tail=new THREE.MeshStandardMaterial({color:0xb42e2a,emissive:0x7e100d,emissiveIntensity:.48});
  function part(parent,geometry,material,x,y,z){const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
  function sideProfile(shape,width,material){
@@ -60,7 +60,7 @@ function buildTrafficCar(index,spec){
  }
  const roofAntenna=part(chassis,new THREE.CylinderGeometry(.018,.025,.34,6),dark,.52,1.96,.55);roofAntenna.rotation.z=-.12;
  root.position.set(spec.x,0,spec.z);root.rotation.y=spec.yaw;scene.add(root);
- return{root,chassis,wheels,paint,tail,spec,cruiseSpeed:spec.speed,speed:spec.speed,phase:spec.phase||0};
+ return{root,chassis,wheels,paint,tail,headlights:head,spec,cruiseSpeed:spec.speed,speed:spec.speed,phase:spec.phase||0};
 }
 const trafficCars=[];
 const roadRows=city.streetCenters||[-240,-160,-80,0,80,160,240];
@@ -104,7 +104,7 @@ function updateTrafficSignals(time){
  };
  illuminate(horizontalSignal,horizontalState);illuminate(verticalSignal,verticalState);
 }
-function updateTraffic(dt,time){
+function updateTraffic(dt,time,hour=12){
  updateTrafficSignals(time);
  const limit=city.worldRadius||290;
  for(const car of trafficCars){
@@ -132,6 +132,7 @@ function updateTraffic(dt,time){
   car.chassis.position.y=Math.sin(time*8+car.phase)*.009;
   car.chassis.rotation.x=THREE.MathUtils.clamp(-acceleration*.002,-.018,.025);
   car.tail.emissiveIntensity=target<car.cruiseSpeed*.38?.95:.48;
+  car.headlights.emissiveIntensity=hour<6.5||hour>19.2?1.5:.06;
  }
 }
 
@@ -139,7 +140,7 @@ const birds=[];const wingMat=new THREE.MeshStandardMaterial({color:0x303941,roug
 const plane=new THREE.Group();const body=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,10,10),new THREE.MeshStandardMaterial({color:0xe3e5e0,metalness:.35,roughness:.45}));body.rotation.z=Math.PI/2;plane.add(body);const wings=new THREE.Mesh(new THREE.BoxGeometry(2,0.18,15),new THREE.MeshStandardMaterial({color:0x9aa9af,metalness:.3,roughness:.5}));plane.add(wings);const tail=new THREE.Mesh(new THREE.BoxGeometry(1.3,.14,3.1),new THREE.MeshStandardMaterial({color:0x9aa9af}));tail.position.x=-4.5;plane.add(tail);plane.position.set(-245,82,-125);scene.add(plane);
 const clouds=[];const cloudMat=new THREE.MeshStandardMaterial({color:0xf2e8dd,transparent:true,opacity:.6,roughness:1});for(let i=0;i<8;i++){const g=new THREE.Group();for(let j=0;j<4;j++){const p=new THREE.Mesh(new THREE.SphereGeometry(3+Math.random()*2,7,5),cloudMat);p.position.set((j-1.5)*3,Math.random()*1.2,Math.random()*2);g.add(p);}g.position.set(-220+Math.random()*440,48+Math.random()*25,-220+Math.random()*440);scene.add(g);clouds.push(g);}
 let treeShakeTimer=0,shakeTree=null;function shakeTreeNear(position,trees){let closest=null,distance=3.7;for(const tree of trees){const d=Math.hypot(position.x-tree.position.x,position.z-tree.position.z);if(d<distance){distance=d;closest=tree;}}if(closest){shakeTree=closest;treeShakeTimer=1.25;return true;}return false;}
-function update(dt,time,trees){updateTraffic(dt,time);for(const npc of npcs){npc.clock+=dt;if(npc.pause>0){npc.pause-=dt;npc.animator.locomotion("idle");npc.idleActionTimer-=dt;if(npc.idleActionTimer<=0&&npc.animator.actionTime<=0){npc.animator.play("phone",.95);npc.idleActionTimer=5+Math.random()*4;}}else{const to=npc.route[npc.target],dx=to[0]-npc.rig.root.position.x,dz=to[1]-npc.rig.root.position.z,dist=Math.hypot(dx,dz);if(dist<1.35){npc.target=(npc.target+1)%npc.route.length;npc.pause=.65+Math.random()*.9;npc.animator.locomotion("idle");}else{npc.rig.root.position.x+=dx/dist*npc.speed*dt;npc.rig.root.position.z+=dz/dist*npc.speed*dt;npc.rig.root.rotation.y=Math.atan2(-dx,-dz);npc.animator.locomotion("walk");}}npc.animator.update(dt);}for(const bird of birds){bird.phase+=dt*bird.speed*.6;bird.group.position.x+=Math.cos(time*.12+bird.phase)*dt*.5;bird.group.position.z+=bird.speed*dt*.55;if(bird.group.position.z>210)bird.group.position.z=-210;const flap=Math.sin(bird.phase*2.1)*.38;bird.wings[0].rotation.z=flap;bird.wings[1].rotation.z=-flap;bird.group.rotation.y=.2;}plane.position.z+=dt*5;if(plane.position.z>250)plane.position.z=-250;plane.rotation.y=Math.PI/2;clouds.forEach((cloud,i)=>{cloud.position.x+=dt*(.6+i*.035);if(cloud.position.x>260)cloud.position.x=-260;});if(treeShakeTimer>0&&shakeTree){treeShakeTimer-=dt;shakeTree.rotation.z=Math.sin((1.25-treeShakeTimer)*22)*.09;if(treeShakeTimer<=0){shakeTree.rotation.z=0;shakeTree=null;}}for(const tree of trees){if(tree.userData.wind===undefined)tree.userData.wind=Math.random()*Math.PI*2;tree.rotation.x=Math.sin(time*.65+tree.userData.wind)*.012;}}
+function update(dt,time,trees,hour=12){updateTraffic(dt,time,hour);for(const npc of npcs){npc.clock+=dt;if(npc.pause>0){npc.pause-=dt;npc.animator.locomotion("idle");npc.idleActionTimer-=dt;if(npc.idleActionTimer<=0&&npc.animator.actionTime<=0){npc.animator.play("phone",.95);npc.idleActionTimer=5+Math.random()*4;}}else{const to=npc.route[npc.target],dx=to[0]-npc.rig.root.position.x,dz=to[1]-npc.rig.root.position.z,dist=Math.hypot(dx,dz);if(dist<1.35){npc.target=(npc.target+1)%npc.route.length;npc.pause=.65+Math.random()*.9;npc.animator.locomotion("idle");}else{npc.rig.root.position.x+=dx/dist*npc.speed*dt;npc.rig.root.position.z+=dz/dist*npc.speed*dt;npc.rig.root.rotation.y=Math.atan2(-dx,-dz);npc.animator.locomotion("walk");}}npc.animator.update(dt);}for(const bird of birds){bird.phase+=dt*bird.speed*.6;bird.group.position.x+=Math.cos(time*.12+bird.phase)*dt*.5;bird.group.position.z+=bird.speed*dt*.55;if(bird.group.position.z>210)bird.group.position.z=-210;const flap=Math.sin(bird.phase*2.1)*.38;bird.wings[0].rotation.z=flap;bird.wings[1].rotation.z=-flap;bird.group.rotation.y=.2;}plane.position.z+=dt*5;if(plane.position.z>250)plane.position.z=-250;plane.rotation.y=Math.PI/2;clouds.forEach((cloud,i)=>{cloud.position.x+=dt*(.6+i*.035);if(cloud.position.x>260)cloud.position.x=-260;});if(treeShakeTimer>0&&shakeTree){treeShakeTimer-=dt;shakeTree.rotation.z=Math.sin((1.25-treeShakeTimer)*22)*.09;if(treeShakeTimer<=0){shakeTree.rotation.z=0;shakeTree=null;}}for(const tree of trees){if(tree.userData.wind===undefined)tree.userData.wind=Math.random()*Math.PI*2;tree.rotation.x=Math.sin(time*.65+tree.userData.wind)*.012;}}
 return{npcs,birds,plane,trafficCars,trafficSignals:{horizontal:horizontalSignal,vertical:verticalSignal},update,updateTraffic,shakeTreeNear};}
 export class DayNightCycle{constructor(THREE,scene,sun,ambient,streetLights=[]){this.THREE=THREE;this.scene=scene;this.sun=sun;this.ambient=ambient;this.streetLights=streetLights;this.time=17.2;this.speed=.055;this.dayColor=new THREE.Color(0x8fc2d1);this.nightColor=new THREE.Color(0x111c38);this.sunrise=new THREE.Color(0xf0a27d);this.color=new THREE.Color();this.sunDisc=new THREE.Mesh(new THREE.SphereGeometry(16,28,22),new THREE.MeshBasicMaterial({color:0xffd6a0,depthWrite:false}));this.moonDisc=new THREE.Mesh(new THREE.SphereGeometry(10,24,18),new THREE.MeshBasicMaterial({color:0xdce7f2,depthWrite:false}));scene.add(this.sunDisc,this.moonDisc);}
 update(dt){this.time=(this.time+dt*this.speed)%24;const angle=(this.time/24)*Math.PI*2-Math.PI/2;const height=Math.sin(angle);const sunDistance=1100;this.sun.position.set(Math.cos(angle)*sunDistance,height*sunDistance,Math.sin(angle)*sunDistance);this.sunDisc.position.copy(this.sun.position);this.sunDisc.visible=height>.035;const discScale=1+Math.max(0,1-Math.abs(height)*2)*.09;this.sunDisc.scale.setScalar(discScale);this.moonDisc.position.copy(this.sun.position).multiplyScalar(-1);this.moonDisc.visible=height<-.035;const daylight=this.THREE.MathUtils.clamp((height+.12)/.62,0,1);const sunset=1-Math.min(1,Math.abs(height)/.55);this.color.copy(this.nightColor).lerp(this.dayColor,daylight);if(sunset>.18)this.color.lerp(this.sunrise,(sunset-.18)*.34);this.scene.background.copy(this.color);this.scene.fog.color.copy(this.color);this.sun.intensity=.12+daylight*2.15+sunset*.3;this.sun.color.setHex(sunset>.55?0xffa878:0xffe5ca);this.ambient.intensity=.56+daylight*1.28;const night=1-daylight;this.streetLights.forEach(light=>{light.intensity=night*1.85;});return{time:this.time,daylight};}}
