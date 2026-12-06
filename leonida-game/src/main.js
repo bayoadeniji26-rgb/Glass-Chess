@@ -1,10 +1,10 @@
 import {createEngine} from "./engine.js";
 import {createPhysics} from "./physics.js";
 import {buildCity} from "./city.js?v=20261206-road-cafe-fix-3";
-import {createCharacter,MicroAnimationController,setRigWireframe} from "./character.js?v=20261206-cafe-controls-2";
+import {createCharacter,MicroAnimationController,setRigWireframe} from "./character.js?v=20261206-microanim-2";
 import {PlayerController} from "./controls.js?v=20261206-road-cafe-fix-3";
 import {CutsceneSequencer} from "./cutscene-director.js";
-import {createAmbientLife,DayNightCycle} from "./ambient-world.js?v=20261206-traffic-pass-3";
+import {createAmbientLife,DayNightCycle} from "./ambient-world.js?v=20261206-traffic-pass-4";
 import {drawCityMap,populatePoiList} from "./map.js";
 import {AmbientAudio} from "./audio.js";
 
