@@ -85,14 +85,42 @@ export class PlayerController{
   this._blur=()=>{Object.keys(this.localKeys).forEach(key=>this.localKeys[key]=false);};
   document.addEventListener("keydown",this._keydown,true);document.addEventListener("keyup",this._keyup,true);window.addEventListener("blur",this._blur);
   this.body=new physics.CANNON.Body({mass:68,position:new physics.CANNON.Vec3(city.spawn.x,.94,city.spawn.z),fixedRotation:true,linearDamping:.12,angularDamping:1,allowSleep:false});
-  this.body.addShape(new physics.CANNON.Box(new physics.CANNON.Vec3(.32,.86,.32)));this.body.updateMassProperties();this.body.sleepSpeedLimit=0;this.body.wakeUp();physics.world.addBody(this.body);
+  this.body.addShape(new physics.CANNON.Box(new physics.CANNON.Vec3(.32,.86,.32)));this.body.updateMassProperties();this.body.sleepSpeedLimit=0;this.body.allowSleep=false;this.body.wakeUp();physics.world.addBody(this.body);this.jumpActive=false;this.lastSafePosition=new THREE.Vector3(city.spawn.x,.94,city.spawn.z);
   this.forward=new THREE.Vector3();this.right=new THREE.Vector3();this.move=new THREE.Vector3();this.lastMessage=0;this.rig.root.position.set(city.spawn.x,0,city.spawn.z);
  }
- setCharacter(rig,animator){this.rig.root.visible=false;this.rig=rig;this.animator=animator;this.rig.root.visible=!this.inVehicle;this.rig.root.position.set(this.body.position.x,Math.max(0,this.body.position.y-.86),this.body.position.z);}
+ setCharacter(rig,animator){
+  this.rig.root.visible=false;this.rig=rig;this.animator=animator;this.rig.root.visible=!this.inVehicle;
+  this.rig.root.position.set(this.body.position.x,0,this.body.position.z);
+ }
+ placeBody(x,y,z){
+  this.body.position.set(x,y,z);
+  if(this.body.previousPosition)this.body.previousPosition.set(x,y,z);
+  if(this.body.interpolatedPosition)this.body.interpolatedPosition.set(x,y,z);
+  this.body.velocity.set(0,0,0);this.body.force.set(0,0,0);this.body.aabbNeedsUpdate=true;this.body.wakeUp();this.jumpActive=false;
+ }
+ setDoorOpen(poi,open){
+  if(!poi||!poi.exterior)return;
+  const data=poi.exterior.userData;data.doorTarget=open?1:0;
+  for(const wall of(data.frontWallParts||[]))wall.visible=!open;
+  for(const body of(data.frontWallBodies||[])){
+   const present=this.physics.world.bodies.includes(body);
+   if(open&&present)this.physics.world.removeBody(body);
+   else if(!open&&!present)this.physics.world.addBody(body);
+  }
+  data.physicsWallsOpen=!!open;this.doorPoi=poi;
+ }
  jump(){
-  if(this.inVehicle)return;if(this.inInterior){this.onMessage("There is not enough room to jump inside.");return;}
-  if(this.isSwimming){this.body.position.y=.98;this.body.velocity.y=1.1;this.animator.play("swim",.55);return;}
-  if(this.body.position.y<1.25&&this.body.velocity.y<1.2){const yaw=this.rig.root.rotation.y,fx=-Math.sin(yaw),fz=-Math.cos(yaw),tx=this.body.position.x+fx*1.25,tz=this.body.position.z+fz*1.25;const wall=this.city.vaultables.find(v=>Math.abs(tx-v.x)<v.halfX+.85&&Math.abs(tz-v.z)<v.halfZ+1);if(wall){this.body.velocity.x=fx*3.6;this.body.velocity.z=fz*3.6;this.body.velocity.y=6.2;this.animator.play("vault",.7);}else{this.body.velocity.y=5.3;this.animator.play("jump",.55);}this.body.wakeUp();}
+  if(this.inVehicle||this.inInterior)return;
+  if(this.isSwimming){this.body.position.y=.98;this.body.velocity.y=1.1;this.jumpActive=true;this.animator.play("swim",.55);return;}
+  if(!this.jumpActive&&this.body.position.y<=1.08){
+   const yaw=this.rig.root.rotation.y,fx=-Math.sin(yaw),fz=-Math.cos(yaw);
+   const tx=this.body.position.x+fx*1.25,tz=this.body.position.z+fz*1.25;
+   const wall=this.city.vaultables.find(v=>Math.abs(tx-v.x)<v.halfX+.85&&Math.abs(tz-v.z)<v.halfZ+1);
+   this.jumpActive=true;
+   if(wall){this.body.velocity.x=fx*3.6;this.body.velocity.z=fz*3.6;this.body.velocity.y=6.2;this.animator.play("vault",.85);}
+   else{this.body.velocity.y=5.3;this.animator.play("jump",.65);}
+   this.body.wakeUp();
+  }
  }
  interactVehicle(){
   if(this.inInterior){this.onMessage("Use E at the front entrance to return outside.");return;}
@@ -104,22 +132,32 @@ export class PlayerController{
  enterInterior(poi){
   if(!poi||!poi.interior||this.inVehicle||this.inInterior)return false;
   this.inInterior=poi;if(poi.interior.root)poi.interior.root.visible=true;
-  if(poi.exterior){poi.exterior.visible=true;poi.exterior.userData.doorTarget=1;this.doorPoi=poi;for(const wall of (poi.exterior.userData.frontWallParts||[]))wall.visible=false;}
-  const interior=poi.interior,insideZ=this.THREE.MathUtils.clamp(poi.door.z-13,interior.z-interior.depth/2+2.2,interior.z+interior.depth/2-2.2);
-  this.body.position.set(poi.door.x,.94,insideZ);this.body.velocity.set(0,0,0);this.body.wakeUp();
-  this.rig.root.visible=true;this.rig.root.position.set(this.body.position.x,0,this.body.position.z);this.animator.play("door",.45);
+  if(poi.exterior){poi.exterior.visible=true;this.setDoorOpen(poi,true);}
+  const room=poi.interior;
+  const insideZ=this.THREE.MathUtils.clamp(poi.door.z-5.2,room.z-room.depth/2+2.4,room.z+room.depth/2-2.4);
+  this.placeBody(poi.door.x,.94,insideZ);
+  this.rig.root.visible=true;this.rig.root.position.set(this.body.position.x,0,this.body.position.z);
+  this.animator.play("door",.55);
   this.onMessage("Entered "+poi.name+". Explore inside; press E near the entrance to exit.");return true;
  }
  exitInterior(){
   if(!this.inInterior)return false;const poi=this.inInterior;
-  if(poi.interior.root)poi.interior.root.visible=false;if(poi.exterior){poi.exterior.visible=true;poi.exterior.userData.doorTarget=0;for(const wall of (poi.exterior.userData.frontWallParts||[]))wall.visible=true;this.doorPoi=poi;}
-  this.inInterior=null;this.body.position.set(poi.door.x,.94,poi.door.z+4.8);this.body.velocity.set(0,0,0);this.body.wakeUp();
-  this.rig.root.visible=true;this.rig.root.position.set(this.body.position.x,0,this.body.position.z);this.animator.play("door",.45);this.onMessage("Back outside "+poi.name+".");return true;
+  if(poi.interior.root)poi.interior.root.visible=false;
+  this.inInterior=null;
+  if(poi.exterior){poi.exterior.visible=true;this.setDoorOpen(poi,false);}
+  this.placeBody(poi.door.x,.94,poi.door.z+5.8);
+  this.rig.root.visible=true;this.rig.root.position.set(this.body.position.x,0,this.body.position.z);
+  this.rig.root.rotation.y=Math.PI;this.animator.play("door",.55);
+  this.onMessage("Back outside "+poi.name+".");return true;
  }
  reset(){
-  if(this.inInterior&&this.inInterior.interior.root)this.inInterior.interior.root.visible=false;if(this.inInterior&&this.inInterior.exterior){this.inInterior.exterior.visible=true;this.inInterior.exterior.userData.doorTarget=0;for(const wall of (this.inInterior.exterior.userData.frontWallParts||[]))wall.visible=true;}
-  this.inVehicle=false;this.inInterior=null;this.vehicle.speed=0;this.vehicle.root.position.set(this.city.carSpawn.x,0,this.city.carSpawn.z);this.vehicle.yaw=0;this.vehicle.root.rotation.y=0;
-  this.body.position.set(this.city.spawn.x,.94,this.city.spawn.z);this.body.velocity.set(0,0,0);this.body.wakeUp();this.rig.root.visible=true;this.rig.root.position.set(this.city.spawn.x,0,this.city.spawn.z);this.onMessage("Returned to the South Coast starting point.");
+  if(this.inInterior&&this.inInterior.interior.root)this.inInterior.interior.root.visible=false;
+  if(this.inInterior&&this.inInterior.exterior)this.setDoorOpen(this.inInterior,false);
+  this.inVehicle=false;this.inInterior=null;this.vehicle.speed=0;
+  this.vehicle.root.position.set(this.city.carSpawn.x,0,this.city.carSpawn.z);this.vehicle.yaw=0;this.vehicle.root.rotation.y=0;
+  this.placeBody(this.city.spawn.x,.94,this.city.spawn.z);this.lastSafePosition.set(this.city.spawn.x,.94,this.city.spawn.z);
+  this.rig.root.visible=true;this.rig.root.position.set(this.city.spawn.x,0,this.city.spawn.z);
+  this.onMessage("Returned to the South Coast starting point.");
  }
  isBlocked(x,z,extra=0){for(const b of this.city.blockers){if(Math.abs(x-b.x)<b.halfX+extra&&Math.abs(z-b.z)<b.halfZ+extra)return true;}return false;}
  inputDown(keys,key,code){const codeKey=String(code||"").toLowerCase();return!!(keys[key]||keys[codeKey]||this.localKeys[key]||this.localKeys[codeKey]);}
@@ -139,28 +177,57 @@ export class PlayerController{
   this.body.position.set(car.root.position.x,.94,car.root.position.z);this.body.velocity.set(0,0,0);this.speed=Math.abs(car.speed);
  }
  updateOnFoot(dt,keys,cameraYaw){
-  const x=this.body.position.x,z=this.body.position.z,down=(key,code)=>this.inputDown(keys,key,code);
-  this.isSwimming=!this.inInterior&&x>this.waterStartX;this.forward.set(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw));this.right.set(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));this.move.set(0,0,0);
-  if(down("w","KeyW")||down("arrowup","ArrowUp"))this.move.add(this.forward);if(down("s","KeyS")||down("arrowdown","ArrowDown"))this.move.sub(this.forward);if(down("d","KeyD")||down("arrowright","ArrowRight"))this.move.add(this.right);if(down("a","KeyA")||down("arrowleft","ArrowLeft"))this.move.sub(this.right);
-  if(this.move.lengthSq()>0)this.move.normalize();const crouch=down("c","KeyC"),sprint=down("shift","ShiftLeft")||down("shift","ShiftRight"),maxSpeed=this.isSwimming?1.85:(crouch?1.35:(sprint?6.2:4.15)),targetX=this.move.x*maxSpeed,targetZ=this.move.z*maxSpeed,blend=1-Math.exp(-dt*13);
+  const down=(key,code)=>this.inputDown(keys,key,code),x=this.body.position.x,z=this.body.position.z;
+  this.isSwimming=!this.inInterior&&x>this.waterStartX;
+  this.forward.set(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw));
+  this.right.set(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));this.move.set(0,0,0);
+  if(down("w","KeyW")||down("arrowup","ArrowUp"))this.move.add(this.forward);
+  if(down("s","KeyS")||down("arrowdown","ArrowDown"))this.move.sub(this.forward);
+  if(down("d","KeyD")||down("arrowright","ArrowRight"))this.move.add(this.right);
+  if(down("a","KeyA")||down("arrowleft","ArrowLeft"))this.move.sub(this.right);
+  if(this.move.lengthSq()>0)this.move.normalize();
+  const crouch=down("c","KeyC"),sprint=down("shift","ShiftLeft")||down("shift","ShiftRight");
+  const maxSpeed=this.isSwimming?1.85:(crouch?1.35:(sprint?6.2:4.15));
+  const targetX=this.move.x*maxSpeed,targetZ=this.move.z*maxSpeed,blend=1-Math.exp(-dt*13);
   this.body.wakeUp();this.body.velocity.x+=(targetX-this.body.velocity.x)*blend;this.body.velocity.z+=(targetZ-this.body.velocity.z)*blend;
-  if(this.isSwimming){this.body.position.y=.94;this.body.velocity.y=0;}else if(this.body.position.y<.86&&this.body.velocity.y<0)this.body.velocity.y=0;
-  this.physics.step(dt);
   if(this.inInterior){
-   const room=this.inInterior.interior,halfX=Math.max(2,room.width/2-1.15),halfZ=Math.max(2,room.depth/2-1.25);
-   this.body.position.x=this.THREE.MathUtils.clamp(x+targetX*dt,room.x-halfX,room.x+halfX);this.body.position.z=this.THREE.MathUtils.clamp(z+targetZ*dt,room.z-halfZ,room.z+halfZ);
+   const room=this.inInterior.interior,halfX=Math.max(2,room.width/2-1.05),halfZ=Math.max(2,room.depth/2-1.05);
+   this.body.position.x=this.THREE.MathUtils.clamp(x+targetX*dt,room.x-halfX,room.x+halfX);
+   this.body.position.z=this.THREE.MathUtils.clamp(z+targetZ*dt,room.z-halfZ,room.z+halfZ);
    this.body.position.y=.94;this.body.velocity.x=targetX;this.body.velocity.y=0;this.body.velocity.z=targetZ;
-  }else{this.body.position.x=this.THREE.MathUtils.clamp(this.body.position.x,-this.city.worldRadius,this.city.worldRadius);this.body.position.z=this.THREE.MathUtils.clamp(this.body.position.z,-this.city.worldRadius,this.city.worldRadius);}
+  }else{
+   if(this.isSwimming){this.body.position.y=.94;this.body.velocity.y=0;this.jumpActive=false;}
+   else if(!this.jumpActive)this.body.velocity.y=0;
+   this.physics.step(dt);
+   if(!this.jumpActive&&!this.isSwimming){this.body.position.y=.94;this.body.velocity.y=0;}
+   else if(this.jumpActive&&this.body.position.y<=.94&&this.body.velocity.y<=0){
+    this.body.position.y=.94;this.body.velocity.y=0;this.jumpActive=false;this.animator.play("land",.28);
+   }
+   if(!Number.isFinite(this.body.position.x)||!Number.isFinite(this.body.position.y)||!Number.isFinite(this.body.position.z)||this.body.position.y<-2||this.body.position.y>24){
+    this.placeBody(this.lastSafePosition.x,.94,this.lastSafePosition.z);
+   }
+   this.body.position.x=this.THREE.MathUtils.clamp(this.body.position.x,-this.city.worldRadius,this.city.worldRadius);
+   this.body.position.z=this.THREE.MathUtils.clamp(this.body.position.z,-this.city.worldRadius,this.city.worldRadius);
+   if(!this.jumpActive)this.lastSafePosition.set(this.body.position.x,.94,this.body.position.z);
+  }
   if(this.move.lengthSq()>.001)this.rig.root.rotation.y=Math.atan2(-this.move.x,-this.move.z);
-  if(this.isSwimming)this.animator.locomotion("swim");else if(crouch)this.animator.locomotion("crouch");else if(this.move.lengthSq()>.01)this.animator.locomotion(sprint?"run":"walk");else this.animator.locomotion("idle");
-  this.rig.root.position.set(this.body.position.x,Math.max(0,this.body.position.y-.86),this.body.position.z);this.speed=Math.hypot(this.body.velocity.x,this.body.velocity.z);
+  if(this.isSwimming)this.animator.locomotion("swim");
+  else if(crouch)this.animator.locomotion("crouch");
+  else if(this.move.lengthSq()>.01)this.animator.locomotion(sprint?"run":(maxSpeed>4.2?"jog":"walk"));
+  else this.animator.locomotion("idle");
+  this.rig.root.position.set(this.body.position.x,0,this.body.position.z);
+  this.speed=Math.hypot(this.body.velocity.x,this.body.velocity.z);
  }
  updateDoors(dt){
   const poi=this.doorPoi;if(!poi||!poi.exterior)return;
   const target=poi.exterior.userData.doorTarget?1:0,panels=poi.exterior.userData.doorPanels||[];
   let moving=false;
-  for(const panel of panels){const desired=panel.openAngle*target;panel.object.rotation.y=this.THREE.MathUtils.lerp(panel.object.rotation.y,desired,1-Math.exp(-dt*10));if(Math.abs(panel.object.rotation.y-desired)>.018)moving=true;}
-  if(!target&&!moving)this.doorPoi=null;
+  for(const panel of panels){
+   const desired=panel.openAngle*target;
+   panel.object.rotation.y=this.THREE.MathUtils.lerp(panel.object.rotation.y,desired,1-Math.exp(-dt*10));
+   if(Math.abs(panel.object.rotation.y-desired)>.018)moving=true;
+  }
+  if(!target&&!moving){if(poi.exterior.userData.physicsWallsOpen)this.setDoorOpen(poi,false);this.doorPoi=null;}
  }
  update(dt,keys,cameraYaw){this.updateDoors(dt);if(this.inVehicle)this.updateVehicle(dt,keys);else{this.rig.root.visible=true;this.updateOnFoot(dt,keys,cameraYaw);}this.animator.update(dt);}
  getSpeedMph(){return this.inVehicle?Math.round(Math.abs(this.vehicle.speed)*2.237):Math.round(this.speed*2.237);}
