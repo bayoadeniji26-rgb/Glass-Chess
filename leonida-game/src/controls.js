@@ -77,7 +77,7 @@ function makeVehicle(THREE,scene,spawn){
 export class PlayerController{
  constructor(THREE,physics,scene,city,rig,animator,onMessage){
   this.THREE=THREE;this.physics=physics;this.city=city;this.rig=rig;this.animator=animator;this.onMessage=onMessage||function(){};
-  this.vehicle=makeVehicle(THREE,scene,city.carSpawn);this.inVehicle=false;this.inInterior=null;this.speed=0;this.waterStartX=city.waterStartX;this.isSwimming=false;
+  this.vehicle=makeVehicle(THREE,scene,city.carSpawn);this.inVehicle=false;this.inInterior=null;this.doorPoi=null;this.speed=0;this.waterStartX=city.waterStartX;this.isSwimming=false;
   this.localKeys=Object.create(null);
   this._keyToken=event=>{const code=String(event.code||"").toLowerCase(),raw=String(event.key||"").toLowerCase();const key=code.startsWith("key")?code.slice(3):(code.startsWith("arrow")?code:raw);return{code,key};};
   this._keydown=event=>{const {code,key}=this._keyToken(event),allowed=["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright","shift","c"," "];if(allowed.includes(key)||allowed.includes(code)){this.localKeys[key]=true;this.localKeys[code]=true;if(allowed.includes(key)&&key!=="shift"&&key!=="c")event.preventDefault();}};
@@ -104,20 +104,20 @@ export class PlayerController{
  enterInterior(poi){
   if(!poi||!poi.interior||this.inVehicle||this.inInterior)return false;
   this.inInterior=poi;if(poi.interior.root)poi.interior.root.visible=true;
-  if(poi.exterior){poi.exterior.visible=false;poi.exterior.userData.doorTarget=1;}
-  const interior=poi.interior,insideZ=this.THREE.MathUtils.clamp(poi.door.z-10,interior.z-interior.depth/2+2.2,interior.z+interior.depth/2-2.2);
+  if(poi.exterior){poi.exterior.visible=true;poi.exterior.userData.doorTarget=1;this.doorPoi=poi;for(const wall of (poi.exterior.userData.frontWallParts||[]))wall.visible=false;}
+  const interior=poi.interior,insideZ=this.THREE.MathUtils.clamp(poi.door.z-13,interior.z-interior.depth/2+2.2,interior.z+interior.depth/2-2.2);
   this.body.position.set(poi.door.x,.94,insideZ);this.body.velocity.set(0,0,0);this.body.wakeUp();
   this.rig.root.visible=true;this.rig.root.position.set(this.body.position.x,0,this.body.position.z);this.animator.play("door",.45);
   this.onMessage("Entered "+poi.name+". Explore inside; press E near the entrance to exit.");return true;
  }
  exitInterior(){
   if(!this.inInterior)return false;const poi=this.inInterior;
-  if(poi.interior.root)poi.interior.root.visible=false;if(poi.exterior){poi.exterior.visible=true;poi.exterior.userData.doorTarget=0;}
+  if(poi.interior.root)poi.interior.root.visible=false;if(poi.exterior){poi.exterior.visible=true;poi.exterior.userData.doorTarget=0;for(const wall of (poi.exterior.userData.frontWallParts||[]))wall.visible=true;this.doorPoi=poi;}
   this.inInterior=null;this.body.position.set(poi.door.x,.94,poi.door.z+4.8);this.body.velocity.set(0,0,0);this.body.wakeUp();
   this.rig.root.visible=true;this.rig.root.position.set(this.body.position.x,0,this.body.position.z);this.animator.play("door",.45);this.onMessage("Back outside "+poi.name+".");return true;
  }
  reset(){
-  if(this.inInterior&&this.inInterior.interior.root)this.inInterior.interior.root.visible=false;if(this.inInterior&&this.inInterior.exterior)this.inInterior.exterior.visible=true;
+  if(this.inInterior&&this.inInterior.interior.root)this.inInterior.interior.root.visible=false;if(this.inInterior&&this.inInterior.exterior){this.inInterior.exterior.visible=true;this.inInterior.exterior.userData.doorTarget=0;for(const wall of (this.inInterior.exterior.userData.frontWallParts||[]))wall.visible=true;}
   this.inVehicle=false;this.inInterior=null;this.vehicle.speed=0;this.vehicle.root.position.set(this.city.carSpawn.x,0,this.city.carSpawn.z);this.vehicle.yaw=0;this.vehicle.root.rotation.y=0;
   this.body.position.set(this.city.spawn.x,.94,this.city.spawn.z);this.body.velocity.set(0,0,0);this.body.wakeUp();this.rig.root.visible=true;this.rig.root.position.set(this.city.spawn.x,0,this.city.spawn.z);this.onMessage("Returned to the South Coast starting point.");
  }
@@ -155,6 +155,13 @@ export class PlayerController{
   if(this.isSwimming)this.animator.locomotion("swim");else if(crouch)this.animator.locomotion("crouch");else if(this.move.lengthSq()>.01)this.animator.locomotion(sprint?"run":"walk");else this.animator.locomotion("idle");
   this.rig.root.position.set(this.body.position.x,Math.max(0,this.body.position.y-.86),this.body.position.z);this.speed=Math.hypot(this.body.velocity.x,this.body.velocity.z);
  }
- update(dt,keys,cameraYaw){if(this.inVehicle)this.updateVehicle(dt,keys);else{this.rig.root.visible=true;this.updateOnFoot(dt,keys,cameraYaw);}this.animator.update(dt);}
+ updateDoors(dt){
+  const poi=this.doorPoi;if(!poi||!poi.exterior)return;
+  const target=poi.exterior.userData.doorTarget?1:0,panels=poi.exterior.userData.doorPanels||[];
+  let moving=false;
+  for(const panel of panels){const desired=panel.openAngle*target;panel.object.rotation.y=this.THREE.MathUtils.lerp(panel.object.rotation.y,desired,1-Math.exp(-dt*10));if(Math.abs(panel.object.rotation.y-desired)>.018)moving=true;}
+  if(!target&&!moving)this.doorPoi=null;
+ }
+ update(dt,keys,cameraYaw){this.updateDoors(dt);if(this.inVehicle)this.updateVehicle(dt,keys);else{this.rig.root.visible=true;this.updateOnFoot(dt,keys,cameraYaw);}this.animator.update(dt);}
  getSpeedMph(){return this.inVehicle?Math.round(Math.abs(this.vehicle.speed)*2.237):Math.round(this.speed*2.237);}
 }
