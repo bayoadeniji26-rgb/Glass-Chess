@@ -96,6 +96,8 @@ export class CutsceneSequencer {
       let t = this.THREE.MathUtils.clamp((time - left.time) / span, 0, 1);
       t = t * t * (3 - 2 * t);
       actor.root.position.lerpVectors(this.vector(left.position), this.vector(right.position), t);
+      if (left.visible !== undefined) actor.root.visible = left.visible;
+      else if (right.visible !== undefined && t >= 1) actor.root.visible = right.visible;
       if (left.rotation !== undefined && right.rotation !== undefined) {
         actor.root.rotation.y = this.THREE.MathUtils.lerp(left.rotation, right.rotation, t);
       }
