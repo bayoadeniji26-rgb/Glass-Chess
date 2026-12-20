@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Glass Chess X",
+  "version": "0.1.0",
+  "description": "A glass-style chess analysis companion for Chess.com.",
+  "permissions": ["storage", "sidePanel", "tabs"],
+  "host_permissions": ["https://www.chess.com/*", "https://chess.com/*"],
+  "background": { "service_worker": "service-worker.js" },
+  "action": { "default_popup": "popup.html", "default_title": "Glass Chess X" },
+  "side_panel": { "default_path": "panel.html" },
+  "content_scripts": [{
+    "matches": ["https://www.chess.com/*", "https://chess.com/*"],
+    "js": ["content.js"],
+    "css": ["overlay.css"],
+    "run_at": "document_idle"
+  }],
+  "web_accessible_resources": [{
+    "resources": ["engine/*", "vendor/chess.js"],
+    "matches": ["https://www.chess.com/*", "https://chess.com/*"]
+  }]
+}
