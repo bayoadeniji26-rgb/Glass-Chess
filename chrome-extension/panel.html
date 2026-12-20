@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Glass Chess X</title><link rel="stylesheet" href="panel.css"></head>
+<body>
+  <div class="shell">
+    <header class="brand"><span class="crown">♔</span><div><strong>GLASS CHESS X</strong><small>ENGINE LAB · STOCKFISH 19</small></div><span class="status" id="engine-status">IDLE</span></header>
+    <section class="position-card">
+      <div class="section-heading"><span>POSITION</span><button class="text-button" id="scan-board">SCAN BOARD</button></div>
+      <textarea id="fen" spellcheck="false" aria-label="FEN position">rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1</textarea>
+      <div class="controls"><label>Depth <select id="depth"><option>10</option><option>12</option><option selected>14</option><option>16</option><option>18</option><option>20</option></select></label><label>Strength <select id="skill"><option value="5">Casual</option><option value="10">Club</option><option value="15">Expert</option><option value="20" selected>Maximum</option></select></label></div>
+      <button class="primary" id="analyze">Analyze position</button>
+    </section>
+    <section class="best-card"><div class="section-heading"><span>BEST MOVE</span><span id="depth-readout">DEPTH —</span></div><div class="best-move" id="best-move">—</div><p class="muted" id="move-explain">Scan a board or paste a FEN to begin.</p></section>
+    <section class="eval-card"><div class="section-heading"><span>ENGINE EVALUATION</span><span id="eval">—</span></div><div class="eval-track"><div id="eval-fill"></div></div><p class="muted" id="engine-line">Stockfish 19 · Ready when you are.</p></section>
+    <footer>GLASS CHESS X <span>·</span> ANALYSIS COMPANION</footer>
+    <p class="notice">Use analysis tools only in games and practice modes where outside assistance is allowed. No automatic moves are made.</p>
+  </div>
+  <script type="module" src="panel.js"></script>
+</body></html>
