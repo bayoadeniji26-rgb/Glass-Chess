@@ -56,7 +56,7 @@
           overlay.querySelector("#gcx-note").textContent = "Position sent to Glass Chess X. Open full analysis for Stockfish suggestions.";
         } catch (error) { overlay.querySelector("#gcx-note").textContent = error.message; }
       }
-      if (action === "panel") chrome.runtime.sendMessage({ type: "GCX_OPEN_SIDE_PANEL", windowId: (await chrome.runtime.sendMessage({type:"GCX_GET_WINDOW"}))?.windowId }).catch(() => {});
+      if (action === "panel") chrome.runtime.sendMessage({ type: "GCX_OPEN_SIDE_PANEL" }).catch(() => {});
     });
     return overlay;
   }
