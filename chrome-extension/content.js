@@ -67,6 +67,13 @@
       node.hidden = !node.hidden;
       sendResponse({ ok: true });
     }
+    if (message?.type === "GCX_ANALYSIS_RESULT") {
+      const node = buildOverlay();
+      node.hidden = false;
+      node.querySelector("#gcx-best").textContent = message.move || "—";
+      node.querySelector("#gcx-note").textContent = "Suggested: " + (message.coordinates || "") + ". Analysis only; no automatic move was made.";
+      sendResponse({ ok: true });
+    }
     if (message?.type === "GCX_GET_POSITION") {
       try { sendResponse({ fen: scanBoard() }); }
       catch (error) { sendResponse({ error: error.message }); }
