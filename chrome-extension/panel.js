@@ -71,6 +71,12 @@ $("analyze").addEventListener("click", async () => {
     latestMove = uci;
     $("best-move").textContent = sanFor(latestFen, uci);
     $("move-explain").textContent = "Suggested move: " + uci.slice(0, 2) + " → " + uci.slice(2, 4) + ". This is a suggestion, not an automatic move.";
+    const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (activeTab?.id) chrome.tabs.sendMessage(activeTab.id, {
+      type: "GCX_ANALYSIS_RESULT",
+      move: sanFor(latestFen, uci),
+      coordinates: uci.slice(0, 2) + " → " + uci.slice(2, 4)
+    }).catch(() => {});
     status("ANALYSIS READY");
   } catch (error) {
     status("ENGINE ERROR");
